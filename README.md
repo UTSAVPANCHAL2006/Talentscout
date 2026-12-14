@@ -4,7 +4,7 @@ A human-in-the-loop AI agent, built with **LangGraph** and **LangChain**, that t
 
 - **Backend:** Python, LangGraph `StateGraph`, LangChain tools, Pydantic, FastAPI
 - **Jobs data:** [Adzuna API](https://developer.adzuna.com/) (live postings)
-- **LLM:** Gemini by default. Anthropic and OpenAI work by changing two env vars.
+- **LLM:** Groq (`gpt-oss-120b`) for reasoning, Gemini Flash-Lite for bulk classification, each the other's fallback. Anthropic and OpenAI work by changing env vars.
 - **UI:** Next.js (App Router, TypeScript, plain CSS)
 
 ---
@@ -98,7 +98,9 @@ You need Python 3.11+ and Node 20+.
 ### 1. Keys
 
 - **Adzuna:** sign up at <https://developer.adzuna.com/> (free) and copy the *App ID* and *App Key*.
-- **Gemini:** create a key at <https://aistudio.google.com/apikey> (free tier). The default model is `gemini-3.5-flash-lite`: its free tier allows 15 requests a minute and a generous daily quota, and one brief takes about 10–20 calls (more postings, more classification batches) and usually 20–60 seconds (1–2 minutes for a big market with 200+ postings). `FALLBACK_MODEL` is a chain (`gemini-3.5-flash,gemini-3-flash-preview`): when one model's daily quota is spent, the next one answers.
+- **Groq:** create a key at <https://console.groq.com/keys> (free). `gpt-oss-120b` handles the reasoning calls in about a second each.
+- **Gemini:** create a key at <https://aistudio.google.com/apikey> (free tier). `gemini-3.5-flash-lite` classifies the postings (`FAST_MODEL`), because Groq's free tier allows only 8,000 tokens a minute.
+- Model names can carry their provider (`groq:openai/gpt-oss-120b`, `google_genai:gemini-3.1-flash-lite`), so `FALLBACK_MODEL` can mix providers. When one model is busy or out of quota, the next one answers.
 
 ```bash
 cp .env.example .env      # then paste your keys into .env
@@ -218,4 +220,4 @@ render.yaml            backend deploy on Render (see Deploying)
 - **Relevance** is judged by an LLM classifier (measured at 98% on the eval set). Grey-zone titles such as "Data Science Analyst" can still go either way. Every verdict and its reason is saved in `postings.json` for audit.
 - **Paused runs live in memory** (`MemorySaver`) and are lost if the server restarts. Swap in `SqliteSaver` for persistence.
 - Only the 19 countries Adzuna covers are supported.
-- **Speed depends on Gemini.** A brief usually takes 20–60 s, and 1–2 minutes for a big market. Free-tier 503 "high demand" and 504 errors still add time when every model is busy at once. Calls are limited to 3 at a time because more drew those errors (measured: 265 s at 8 at once, 83 s at 3).
+- **Speed depends on free tiers.** A brief usually takes 30–60 s, and about 2 minutes for a big market or when Gemini answers 503 "high demand" (measured: Data Analyst, Bangalore, 122 s with Gemini overloaded; intake and planning took 4 s on Groq). Calls are limited to 3 at a time because more drew those errors (measured: 265 s at 8 at once, 83 s at 3).

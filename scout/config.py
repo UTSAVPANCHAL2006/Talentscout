@@ -22,7 +22,8 @@ class Settings:
     llm_model: str = field(default_factory=lambda: os.getenv("LLM_MODEL", "gemini-3.5-flash-lite"))
     fallback_provider: str = field(default_factory=lambda: os.getenv("FALLBACK_PROVIDER", ""))
     fallback_model: str = field(default_factory=lambda: os.getenv("FALLBACK_MODEL", ""))
-    # Smaller, faster model for the many per-posting extraction calls (empty = use the main model)
+    # Model for the many classification calls (empty = the main model). Like FALLBACK_MODEL it can
+    # name its provider, e.g. google_genai:gemini-3.5-flash-lite.
     fast_model: str = field(default_factory=lambda: os.getenv("FAST_MODEL", ""))
     # Client-side requests-per-minute cap per model (free tier Flash-Lite allows 15/min)
     llm_rpm: int = field(default_factory=lambda: env_int("LLM_RPM", 14))
@@ -50,10 +51,30 @@ def get_settings() -> Settings:
     return Settings()
 
 
+def split_model_name(name: str, default_provider: str) -> tuple[str, str]:
+    """'groq:openai/gpt-oss-120b' -> ('groq', 'openai/gpt-oss-120b'). No prefix: the default provider."""
+    name = name.strip()
+    if ":" in name:
+        provider, model = name.split(":", 1)
+        return provider.strip(), model.strip()
+    return default_provider, name
+
+
+def providers_in_use(s: Settings) -> list[str]:
+    providers = [split_model_name(s.llm_model, s.llm_provider)[0]]
+    if s.fast_model:
+        providers.append(split_model_name(s.fast_model, s.llm_provider)[0])
+    for name in s.fallback_model.split(","):
+        if name.strip():
+            providers.append(split_model_name(name, s.fallback_provider or s.llm_provider)[0])
+    return list(dict.fromkeys(providers))
+
+
 PROVIDER_KEYS = {
     "google_genai": ("GOOGLE_API_KEY", "GEMINI_API_KEY"),
     "anthropic": ("ANTHROPIC_API_KEY",),
     "openai": ("OPENAI_API_KEY",),
+    "groq": ("GROQ_API_KEY",),
 }
 
 
@@ -61,9 +82,10 @@ def missing_config() -> list[str]:
     """Human-readable list of settings that must be filled in .env before a run."""
     s = get_settings()
     missing = []
-    keys = PROVIDER_KEYS.get(s.llm_provider, ())
-    if keys and not any(os.getenv(k) for k in keys):
-        missing.append(f"{keys[0]} (needed for LLM_PROVIDER={s.llm_provider})")
+    for provider in providers_in_use(s):
+        keys = PROVIDER_KEYS.get(provider, ())
+        if keys and not any(os.getenv(k) for k in keys):
+            missing.append(f"{keys[0]} (needed for the {provider} models)")
     if not s.adzuna_app_id:
         missing.append("ADZUNA_APP_ID")
     if not s.adzuna_app_key:

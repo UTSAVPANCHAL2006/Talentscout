@@ -29,7 +29,7 @@ No node has side effects before its `interrupt()`, because that code re-runs on 
 - **Pay is rarely disclosed** in some markets (under 10% in Bangalore). With fewer than 5 pay figures the brief gives no band and explains why.
 - **Adzuna's salary estimates** are kept apart, but when they are the only pay data the band is only as good as Adzuna's model. FX rates are static.
 - **Paused runs live in memory.** A server restart loses them, and the UI tells the user to start again.
-- **Free-tier quotas.** Flash-Lite is the default model (500 requests a day). A chain of fallback models covers spent quotas.
+- **Free-tier quotas.** Groq does the reasoning calls and Gemini Flash-Lite the bulk classification; each provider is the other's fallback, so one busy provider slows a run instead of stopping it.
 
 ## What's next
 

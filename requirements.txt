@@ -3,6 +3,7 @@ langgraph-checkpoint-sqlite>=3.2
 langchain>=1.6,<2
 langchain-core>=1.9,<2
 langchain-google-genai>=4.6
+langchain-groq>=1.2
 langchain-anthropic>=1.0      # optional provider
 langchain-openai>=1.0         # optional provider
 pydantic>=2.10

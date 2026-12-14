@@ -159,6 +159,8 @@ def fake_llm(monkeypatch):
     monkeypatch.setattr(client, "get_llm", lambda: model)
     monkeypatch.setattr(client, "get_fast_llm", lambda: model)
     monkeypatch.setattr(client, "get_fallback_llms", lambda: ())
+    monkeypatch.setattr(client, "paused_until", {})
+    monkeypatch.setattr(client.time, "sleep", lambda _s: None)  # retry waits cost no real time
     return model
 
 

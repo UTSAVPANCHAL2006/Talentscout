@@ -77,11 +77,11 @@ Key design decisions:
 | Pay in mixed periods | Pay stated in the text is read with its period; Adzuna fields are annual; Adzuna's predicted salaries are kept separate as estimates; implausible values are excluded and counted | `analysis.annual_pay` |
 | Snippets too short to list skills | Skill share is reported against postings that list any skill, and the denominator is shown | `compute_stats` |
 | Writer invents or inflates numbers | Numbers it may use are given ready-formatted; post-checks clamp sample sizes, cap confidence, drop unknown evidence ids and lead skills; a numeric grounding check rejects text with numbers not in the stats | `write_brief` |
-| Writer model down | Rule-based brief from the same stats, marked as such | `_fallback_draft` |
+| Writer model down | Rule-based brief from the same stats, marked as such | `simple_draft` |
 | Rate limits from parallel batches | Concurrency cap on the fan-out, plus a client-side limiter per model (`LLM_RPM`, default 14/min) so the provider's limit is never hit | `runner` (`max_concurrency`), `llm._build` |
 | LLM 503 / 504 / stuck call | 20 s timeout per call, no hidden SDK retry. A busy model is left after one failure and skipped by every caller for 20 s, so parallel batches go straight to the fallback; if every model was only busy, one more round after 2 s | `llm._build`, `scout/llm/client.py: structured_call` |
 | LLM 429 | Reads the provider's "retry in Ns": a per-minute limit means wait and retry the same model; a daily quota means the model is skipped until it resets (circuit breaker) and the fallback answers | `scout/llm/client.py: structured_call` |
-| One model's daily quota spent | `FALLBACK_MODEL` is an ordered chain; spent models are skipped until their reset time | `llm.get_fallback_llms` |
+| One model's daily quota spent | `FALLBACK_MODEL` is an ordered chain; spent models are skipped until their reset time | `scout/llm/client.py: get_fallback_llms` |
 | Model claims the user chose a currency | Saved as a preference only if the user's own words name it (code, symbol or name) | `analysis.currency_mentioned` |
 | LLM fully down at intake | No guessing of role or country: the graph goes straight to a brief that says the model was unavailable and that nothing was searched | `route_after_intake`, `brief._no_search_brief` |
 | Location outside Adzuna's countries, never resolved | After the clarifying rounds the run stops with a brief that lists the supported countries, instead of searching some other country | `route_after_intake` |
@@ -95,10 +95,13 @@ Key design decisions:
 ## 5. Determinism and cost
 
 * Temperature is 0 everywhere.
-* The default model is Gemini Flash-Lite. On the free tier it allows far more requests per day
-  than Gemini 3 Flash, which is capped at 20 a day. One brief needs about 10 to 20 calls,
-  depending on how many postings are found. The classifier was measured on this model.
-  Gemini 3.5 Flash and Gemini 3 Flash are the fallback chain.
+* Two providers, so one busy provider doesn't stop a run. Groq `gpt-oss-120b` does the few
+  reasoning calls (intake, plan, the tool loop, skill merge, brief): about 1 s each. Gemini
+  3.5 Flash-Lite does the bulk classification (`FAST_MODEL`), because Groq's free tier allows
+  only 8,000 tokens a minute and one batch of 20 postings uses about 6,500. The classifier was
+  measured on Flash-Lite. Fallbacks: Gemini 3.5 Flash-Lite, then 3.1 Flash-Lite; classification
+  tries Groq last. On Groq, structured output uses JSON-schema mode (function-call JSON broke on
+  long answers).
 * Posting volume is capped by `MAX_POSTINGS` (600). Postings are classified in batches of 20
   (`BATCH_SIZE`), 3 at once (`MAX_PARALLEL`). Measured on the Gemini free tier: 8 at once drew
   503s and 504s (Software Engineer, Austin: 265 s, 43 failed calls); 3 at once took 83 s with 8.

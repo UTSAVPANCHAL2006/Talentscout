@@ -45,6 +45,26 @@ def test_exhausted_models_fall_through_the_chain(monkeypatch):
 def test_retry_after_is_read_from_the_provider_message():
     assert client.retry_after_seconds(RuntimeError(DAILY)) == 3 * 3600 + 10 * 60 + 5
     assert client.retry_after_seconds(RuntimeError("Please retry in 29.8s.")) == 29.8
+    assert client.retry_after_seconds(RuntimeError("Rate limit reached. Please try again in 7.66s.")) == 7.66  # Groq
+
+
+def test_model_names_can_name_their_provider():
+    from scout.config import split_model_name
+    assert split_model_name("groq:openai/gpt-oss-120b", "google_genai") == ("groq", "openai/gpt-oss-120b")
+    assert split_model_name(" gemini-3.5-flash-lite ", "google_genai") == ("google_genai", "gemini-3.5-flash-lite")
+
+
+def test_every_provider_in_use_needs_its_key(monkeypatch):
+    from scout import config
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("LLM_MODEL", "openai/gpt-oss-120b")
+    monkeypatch.setenv("FAST_MODEL", "google_genai:gemini-3.5-flash-lite")
+    monkeypatch.setenv("FALLBACK_MODEL", "groq:openai/gpt-oss-20b")
+    monkeypatch.setenv("GROQ_API_KEY", "x")
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    assert config.providers_in_use(config.get_settings()) == ["groq", "google_genai"]
+    assert any("GOOGLE_API_KEY" in m for m in config.missing_config())
 
 
 BUSY = "503 UNAVAILABLE: This model is currently experiencing high demand."
@@ -74,7 +94,7 @@ def test_overloaded_model_is_retried_when_it_is_the_only_one(monkeypatch):
         client.structured_call(Answer, [])
     except client.LLMError:
         pass
-    assert only.calls == 4  # one retry, a second round after a short pause, then give up honestly
+    assert only.calls == 6  # one retry per round, three rounds with short pauses, then give up honestly
 
 
 def test_all_models_busy_gets_a_second_round(monkeypatch):
@@ -94,3 +114,25 @@ def test_all_models_busy_gets_a_second_round(monkeypatch):
     chain_models(monkeypatch, main, second)
     assert client.structured_call(Answer, []).text == "ok"   # round 2 recovers instead of stopping the run
     assert (main.calls, second.calls) == (2, 2)
+
+    main, second = BusyFor(2), BusyFor(4)   # rounds 1 and 2 busy: the third round still recovers
+    chain_models(monkeypatch, main, second)
+    assert client.structured_call(Answer, []).text == "ok"
+    assert main.calls == 3
+
+
+def test_rejected_key_moves_on_without_retrying(monkeypatch):
+    main, second = Scripted("403 PERMISSION_DENIED: The caller does not have permission (service unavailable)"), Scripted()
+    chain_models(monkeypatch, main, second)
+    assert client.structured_call(Answer, []).text == "ok"
+    assert (main.calls, second.calls) == (1, 1)
+    assert client.failures and any("key_rejected" in k for k in client.failures)
+
+
+def test_classification_tries_the_main_model_last(monkeypatch):
+    main, fast, backup = Scripted(), Scripted(), Scripted()
+    monkeypatch.setattr(client, "get_llm", lambda: main)
+    monkeypatch.setattr(client, "get_fast_llm", lambda: fast)
+    monkeypatch.setattr(client, "get_fallback_llms", lambda: (backup,))
+    assert client.models_in_order(fast=True) == [fast, backup, main]
+    assert client.models_in_order(fast=False) == [main, backup]

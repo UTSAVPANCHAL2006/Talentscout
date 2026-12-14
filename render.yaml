@@ -13,15 +13,19 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.13
       - key: LLM_PROVIDER
-        value: google_genai
+        value: groq
       - key: LLM_MODEL
-        value: gemini-3.5-flash-lite
+        value: openai/gpt-oss-120b
+      - key: FAST_MODEL
+        value: google_genai:gemini-3.5-flash-lite
       - key: FALLBACK_PROVIDER
         value: google_genai
       - key: FALLBACK_MODEL
-        value: gemini-3.5-flash,gemini-3-flash-preview
+        value: google_genai:gemini-3.5-flash-lite,google_genai:gemini-3.1-flash-lite
       - key: LLM_RPM
         value: "14"
+      - key: GROQ_API_KEY
+        sync: false
       - key: GOOGLE_API_KEY
         sync: false
       - key: ADZUNA_APP_ID
