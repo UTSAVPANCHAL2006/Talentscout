@@ -116,7 +116,8 @@ def write_brief(state: ScoutState, *, store: BaseStore) -> dict:
     if "plan" not in state:  # stopped before planning: see route_after_intake
         return _no_search_brief(state)
     plan, a = state["plan"], state["assessment"]
-    role = plan["title_variants"][0]
+    # the brief speaks the user's language: "Nurse", not the local search title "Verpleegkundige"
+    role = a.get("role") or plan["title_variants"][0]
     country = SUPPORTED_COUNTRIES.get(plan["country_code"], plan["country_code"])
     location = a.get("location") or plan.get("location") or country
     if state.get("search_round", 0) >= 2 and a.get("location") and not plan.get("location"):

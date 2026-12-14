@@ -157,7 +157,7 @@ python -m evals.relevance --repeat 2   # relevance classifier vs 49 hand-labelle
 python -m evals.scenarios          # 12 real end-to-end requests -> evals/SCENARIO_REPORT.md
 ```
 
-The scenarios cover five countries and currencies, a market with more than 200 postings, vague and nonsense requests, an unsupported country, a niche role and a remote role. The latest report is committed in `evals/SCENARIO_REPORT.md`.
+The scenarios cover five countries and currencies, a market with more than 200 postings, vague and nonsense requests, an unsupported country, a niche role and a remote role. The latest report is committed in `evals/SCENARIO_REPORT.md`. A second, held-out set (`--file unseen.json`) uses 12 requests the agent was never tuned on, across 9 countries and 9 currencies. It includes blue-collar roles and non-English markets (Paris, São Paulo, Warsaw, Amsterdam, Mexico City), and all 12 pass (`evals/REPORT_unseen.md`).
 
 ## Deploying (optional)
 
