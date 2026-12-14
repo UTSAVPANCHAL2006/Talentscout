@@ -126,7 +126,9 @@ def _view(thread_id: str) -> RunView:
 def health() -> dict:
     s = get_settings()
     return {"ok": True, "model": model_label(), "adzuna_configured": bool(s.adzuna_app_id and s.adzuna_app_key),
-            "missing": missing_config()}
+            "missing": missing_config(), "max_parallel": s.max_parallel_llm_calls,
+            # which commit is live: Render sets RENDER_GIT_COMMIT on every deploy
+            "version": os.getenv("RENDER_GIT_COMMIT", "local")[:7]}
 
 
 @api.post("/api/runs", response_model=RunView)
