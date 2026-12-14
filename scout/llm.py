@@ -90,16 +90,17 @@ def get_fast_llm() -> BaseChatModel:
 
 
 @lru_cache(maxsize=1)
-def get_fallback_llm() -> BaseChatModel | None:
+def get_fallback_llms() -> tuple[BaseChatModel, ...]:
+    """FALLBACK_MODEL may list several models, comma separated, tried in order. Each has its own
+    quota, so when one is exhausted for the day the next one still answers."""
     s = get_settings()
-    if not s.fallback_model:
-        return None
-    return _build(s.fallback_provider or s.llm_provider, s.fallback_model)
+    names = [m.strip() for m in s.fallback_model.split(",") if m.strip() and m.strip() != s.llm_model]
+    return tuple(_build(s.fallback_provider or s.llm_provider, m) for m in dict.fromkeys(names))
 
 
 def model_label() -> str:
     s = get_settings()
-    fb = f" (fallback {s.fallback_model})" if s.fallback_model else ""
+    fb = f" (fallbacks {s.fallback_model})" if s.fallback_model else ""
     return f"{s.llm_provider}:{s.llm_model}{fb}"
 
 
@@ -108,7 +109,11 @@ def structured_call(schema: type[T], messages: Sequence[BaseMessage], attempts: 
     """Invoke the model and return a validated `schema` instance, or raise LLMError.
     fast=True uses FAST_MODEL (cheap bulk extraction); the fallback model is the safety net."""
     last_error = "no attempt made"
-    candidates = [m for m in (get_fast_llm() if fast else get_llm(), get_fallback_llm()) if m is not None]
+    first = get_fast_llm() if fast else get_llm()
+    candidates: list = []
+    for m in (first, get_llm(), *get_fallback_llms()):
+        if all(m is not c for c in candidates):  # same client only once (models are not hashable)
+            candidates.append(m)
     healthy = [m for m in candidates if _healthy(m)] or candidates  # all tripped: try anyway
     for model in healthy:
         runnable = model.with_structured_output(schema, include_raw=True)
@@ -144,8 +149,6 @@ def structured_call(schema: type[T], messages: Sequence[BaseMessage], attempts: 
 
 def tool_model(tools: list):
     """Main model with tools bound; falls back to the fallback model on provider errors."""
-    main, fb = get_llm(), get_fallback_llm()
-    if fb is not None and not _healthy(main):  # main is rate-limited right now
-        main, fb = fb, None
-    bound = main.bind_tools(tools)
-    return bound.with_fallbacks([fb.bind_tools(tools)]) if fb else bound
+    models = [m for m in (get_llm(), *get_fallback_llms()) if _healthy(m)] or [get_llm()]
+    bound = [m.bind_tools(tools) for m in models]  # skip models whose quota is spent right now
+    return bound[0].with_fallbacks(bound[1:]) if len(bound) > 1 else bound[0]

@@ -8,7 +8,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.store.base import BaseStore
 from langgraph.types import interrupt
 
-from .. import prompts
+from .. import analysis, prompts
 from ..config import get_settings
 from ..llm import LLMError, structured_call
 from ..memory import load_preferences
@@ -43,7 +43,10 @@ def intake(state: ScoutState, *, store: BaseStore) -> dict:
                                "stop_reason": "llm_unavailable"},
                 "preferences": prefs, "warnings": [f"Language model unavailable at intake: {str(exc)[:160]}"]}
 
-    explicit_currency = opts.get("currency") or a.currency  # asked for in the form or the request text
+    # Explicit = chosen in the form, or written by the user. The model's claim is checked against
+    # the user's own words, because models tend to fill in the local currency.
+    said = [state["request_text"]] + [c["answer"] for c in state.get("clarifications", [])]
+    explicit_currency = opts.get("currency") or (a.currency if analysis.currency_mentioned(a.currency, said) else None)
     # Explicit form fields beat anything inferred.
     for key in ("seniority", "work_mode", "currency"):
         if opts.get(key):

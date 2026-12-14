@@ -60,3 +60,23 @@ def test_employer_spellings_are_merged():
     assert employer_key("Oracle Corporation") == employer_key("ORACLE, Inc.") == "oracle"
     assert employer_key("Co") == "co"  # never strip a name down to nothing
     assert employer_key("Bank of America") == "bank of america"
+
+
+def test_currency_counts_as_asked_only_when_the_user_wrote_it():
+    from scout.analysis import currency_mentioned as m
+    assert m("USD", ["Data Scientist, Hyderabad, salaries in USD"]) and m("EUR", ["pay in euros please"])
+    assert m("GBP", ["budget around £50k"])
+    assert not m("CAD", ["Accountant, Toronto"])          # inferred from the city: not asked
+    assert not m("EUR", ["Chef, Paris"]) and not m(None, ["x"])
+    assert not m("ZAR", ["Strand Street, Cape Town"])     # whole words only
+
+
+def test_rule_based_draft_works_with_fewer_than_three_skills():
+    # regression: the writer model failed (quota) and only 2 skills existed -> crashed before
+    from scout import analysis
+    from scout.nodes.brief import _fallback_draft
+    plan = {"title_variants": ["Teacher"], "location": "Auckland", "country_code": "nz"}
+    stats = analysis.compute_stats([], {}, plan, "NZD", 0)
+    stats["top_skills"] = [{"skill": "CELTA", "postings": 3}, {"skill": "TESOL", "postings": 2}]
+    draft = _fallback_draft(stats, "Teacher")
+    assert draft.lead_skills == ["CELTA", "TESOL"] and len(draft.insights) == 3

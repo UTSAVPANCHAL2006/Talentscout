@@ -217,6 +217,31 @@ def compute_stats(postings: list[dict], signals: dict[str, dict], plan: dict, ta
     }
 
 
+# How people write a currency. Used to VERIFY the model's claim that the user asked for one,
+# so a currency the model merely inferred from the location is never saved as a preference.
+CURRENCY_WORDS = {
+    "USD": ("usd", "$", "us dollar", "us dollars", "dollars"), "EUR": ("eur", "€", "euro", "euros"),
+    "GBP": ("gbp", "£", "pound", "pounds", "sterling"), "INR": ("inr", "₹", "rupee", "rupees"),
+    "CAD": ("cad", "canadian dollar"), "AUD": ("aud", "australian dollar"), "NZD": ("nzd",),
+    "SGD": ("sgd", "singapore dollar"), "CHF": ("chf", "swiss franc", "francs"), "PLN": ("pln", "zloty", "złoty"),
+    "BRL": ("brl", "real", "reais", "r$"), "MXN": ("mxn", "peso", "pesos"), "ZAR": ("zar", "rand"),
+}
+
+
+def currency_mentioned(code: str | None, texts: list[str]) -> bool:
+    """True if one of `texts` names currency `code` as a whole word or symbol."""
+    if not code:
+        return False
+    words = CURRENCY_WORDS.get(code.upper(), (code.lower(),))
+    for text in texts:
+        lowered = f" {text.lower()} "
+        cleaned = "".join(ch if ch.isalnum() or ch in "$€£₹" else " " for ch in lowered)
+        padded = f" {' '.join(cleaned.split())} "
+        if any((f" {w} " in padded) if w.isalpha() or " " in w else (w in lowered) for w in words):
+            return True
+    return False
+
+
 def _share(part: int, whole: int) -> float:
     """A share rounded half-up to whole percent (0.405 -> 0.41), so the brief's text, the
     Markdown and the web UI all print the same percentage."""

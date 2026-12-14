@@ -29,7 +29,7 @@ def _evidence(state: ScoutState, limit: int = 40) -> list[dict]:
 
 def _fallback_draft(stats: dict, role: str) -> BriefDraft:
     n = stats["relevant_postings"]
-    skills = [s["skill"] for s in stats["top_skills"][:5]] or ["(not enough data)"] * 3
+    skills = [s["skill"] for s in stats["top_skills"][:5]]  # may be fewer than 3: never padded
     sal = stats["salary"]
     dist = sal.get("disclosed") or sal.get("adzuna_estimated")
     insights = [
@@ -41,7 +41,8 @@ def _fallback_draft(stats: dict, role: str) -> BriefDraft:
                          if dist else "Too few postings disclose pay to estimate a range."),
                 confidence=analysis.evidence_confidence(dist["count"] if dist else 0),
                 postings_behind_it=dist["count"] if dist else 0),
-        Insight(dimension="skills", finding=f"Most requested skills: {', '.join(skills)}.",
+        Insight(dimension="skills", finding=(f"Most requested skills: {', '.join(skills)}." if skills
+                                             else "Too few snippets list skills to rank them."),
                 confidence=analysis.evidence_confidence(n), postings_behind_it=n),
     ]
     outlook = "Competitive" if n >= 50 else ("Hard to fill" if n < 10 else "Favourable")
