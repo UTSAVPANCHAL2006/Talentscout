@@ -147,9 +147,14 @@ def compute_stats(postings: list[dict], signals: dict[str, dict], plan: dict, ta
     ages = [a for a in (_age_days(p.get("created"), now) for p in relevant) if a is not None]
     last7 = sum(a <= 7 for a in ages)
     last30 = sum(a <= 30 for a in ages)
-    employers = Counter(p["company"] for p in relevant if p["company"] != "Unknown")
-    top_emp = [{"name": c, "postings": k, "share": round(k / n, 3)} for c, k in employers.most_common(8)]
-    top5_share = round(sum(k for _, k in employers.most_common(5)) / n, 3) if n else 0.0
+    # Count by a normalised key, display the spelling employers use most often.
+    spellings: dict[str, Counter] = {}
+    for p in relevant:
+        if p["company"] != "Unknown":
+            spellings.setdefault(employer_key(p["company"]), Counter())[p["company"]] += 1
+    employers = Counter({c.most_common(1)[0][0]: sum(c.values()) for c in spellings.values()})
+    top_emp = [{"name": c, "postings": k, "share": _share(k, n)} for c, k in employers.most_common(8)]
+    top5_share = _share(sum(k for _, k in employers.most_common(5)), n)
 
     # compensation
     by_source: dict[str, list[tuple[float, str]]] = {"stated": [], "adzuna": [], "estimate": []}
@@ -165,7 +170,7 @@ def compute_stats(postings: list[dict], signals: dict[str, dict], plan: dict, ta
         "currency": target_currency, "period": "year", "source_currency": local_ccy,
         "converted_with_static_fx": target_currency != local_ccy,
         "disclosed_count": len(disclosed),
-        "disclosure_share": round(len(disclosed) / n, 3) if n else 0.0,
+        "disclosure_share": _share(len(disclosed), n),
         "stated_in_text_count": len(by_source["stated"]),
         "disclosed": _distribution(disclosed, local_ccy, target_currency),
         "adzuna_estimated_count": len(by_source["estimate"]),
@@ -182,8 +187,8 @@ def compute_stats(postings: list[dict], signals: dict[str, dict], plan: dict, ta
             skill_postings.setdefault(s, []).append(p["id"])
     with_skills = len({pid for ids in skill_postings.values() for pid in ids})
     ranked = sorted(skill_postings.items(), key=lambda kv: (-len(kv[1]), kv[0]))
-    top_skills = [{"skill": s, "postings": len(ids), "share": round(len(ids) / n, 3),
-                   "share_of_skill_postings": round(len(ids) / with_skills, 3) if with_skills else 0.0,
+    top_skills = [{"skill": s, "postings": len(ids), "share": _share(len(ids), n),
+                   "share_of_skill_postings": _share(len(ids), with_skills),
                    "sample_ids": ids[:5]} for s, ids in ranked[:15]]
 
     seniority = Counter(signals[p["id"]].get("seniority", "any") for p in relevant)
@@ -197,7 +202,7 @@ def compute_stats(postings: list[dict], signals: dict[str, dict], plan: dict, ta
         "total_available_in_market": total_available,
         "recency": {
             "with_date": len(ages), "posted_last_7_days": last7, "posted_last_30_days": last30,
-            "share_last_7_days": round(last7 / len(ages), 3) if ages else None,
+            "share_last_7_days": _share(last7, len(ages)) if ages else None,
             "median_age_days": round(statistics.median(ages), 1) if ages else None,
         },
         "top_employers": top_emp,
@@ -212,13 +217,36 @@ def compute_stats(postings: list[dict], signals: dict[str, dict], plan: dict, ta
     }
 
 
+def _share(part: int, whole: int) -> float:
+    """A share rounded half-up to whole percent (0.405 -> 0.41), so the brief's text, the
+    Markdown and the web UI all print the same percentage."""
+    return int(part * 100 / whole + 0.5) / 100 if whole else 0.0
+
+
+# A pay range from fewer than 5 figures is anecdote, not a benchmark: no band below this.
+MIN_PAY_SAMPLE = 5
+
+# Legal-form words that make one employer look like two ("Oracle" vs "Oracle Corporation").
+_LEGAL_SUFFIXES = {"inc", "llc", "ltd", "limited", "corporation", "corp", "co", "plc", "gmbh", "ag",
+                   "pvt", "private", "pty", "llp", "lp", "sa", "bv", "company"}
+
+
+def employer_key(name: str) -> str:
+    """'Oracle Corporation' and 'ORACLE, Inc.' -> 'oracle' (word-level, no pattern matching)."""
+    words = [w.strip(".,()&'") for w in name.casefold().replace(",", " ").split()]
+    words = [w for w in words if w]
+    while len(words) > 1 and words[-1] in _LEGAL_SUFFIXES:
+        words.pop()
+    return " ".join(words)
+
+
 def salary_band_from_stats(stats: dict) -> dict | None:
     """Recommended band = middle 50% of employer-disclosed pay; Adzuna estimates only as a fallback."""
     sal = stats["salary"]
     for key, basis in (("disclosed", "middle 50% of employer-disclosed pay"),
                        ("adzuna_estimated", "middle 50% of Adzuna salary estimates (employers did not disclose)")):
         dist = sal.get(key)
-        if dist and dist["count"] >= 3:
+        if dist and dist["count"] >= MIN_PAY_SAMPLE:
             return {"currency": sal["currency"], "period": "year", "low": dist["p25"], "high": dist["p75"],
                     "basis": f"{basis}, n={dist['count']}"}
     return None
@@ -239,7 +267,7 @@ def display_strings(stats: dict) -> dict[str, str]:
         d = sal.get(key)
         if d:
             out[f"{key}_median"] = f"{ccy} {d['median']:,.0f} (n={d['count']})"
-            if d["count"] >= 3:  # a middle-50% range from 1-2 values is not a range
+            if d["count"] >= MIN_PAY_SAMPLE:  # a middle-50% range from a handful of values is not a range
                 out[f"{key}_middle_50"] = f"{ccy} {d['p25']:,.0f} - {ccy} {d['p75']:,.0f}"
     for s in stats["top_skills"][:8]:
         out[f"skill {s['skill']}"] = (f"{s['postings']} postings ({s['share_of_skill_postings']:.0%} of the "

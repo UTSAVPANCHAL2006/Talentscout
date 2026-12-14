@@ -53,3 +53,10 @@ def test_numeric_grounding_flags_invented_figures():
     ok = "There are 38 postings; median pay is INR 1,450,000 and 8% disclose pay (top 5 employers)."
     assert analysis.ungrounded(ok, allowed) == []
     assert analysis.ungrounded("Pay averages INR 2,000,000 across 41 postings.", allowed) == [2_000_000, 41]
+
+
+def test_employer_spellings_are_merged():
+    from scout.analysis import employer_key
+    assert employer_key("Oracle Corporation") == employer_key("ORACLE, Inc.") == "oracle"
+    assert employer_key("Co") == "co"  # never strip a name down to nothing
+    assert employer_key("Bank of America") == "bank of america"
