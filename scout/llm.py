@@ -1,0 +1,151 @@
+"""Model construction plus the two ways nodes talk to it.
+
+* `structured_call` - schema-bound output with a repair loop: if the model returns
+  something that fails Pydantic validation, the validation error is fed back and it tries
+  again; after that the optional fallback model gets the same chance.
+* `tool_model` - the main model with tools bound, for the fetch agent loop.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from functools import lru_cache
+from typing import Sequence, TypeVar
+
+from langchain.chat_models import init_chat_model
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import BaseMessage, HumanMessage
+from langchain_core.rate_limiters import InMemoryRateLimiter
+from pydantic import BaseModel
+
+from .config import get_settings
+
+log = logging.getLogger(__name__)
+T = TypeVar("T", bound=BaseModel)
+
+
+class LLMError(Exception):
+    pass
+
+
+def _build(provider: str, model: str) -> BaseChatModel:
+    # Each model gets its own client-side rate limiter (quotas are per model), so a run never
+    # hits the provider's requests-per-minute limit in the first place: calls are spaced out
+    # instead of failing. max_retries=1: our loop below decides when to retry or switch model.
+    limiter = InMemoryRateLimiter(requests_per_second=get_settings().llm_rpm / 60,
+                                  check_every_n_seconds=0.1, max_bucket_size=1)
+    return init_chat_model(model, model_provider=provider, temperature=0, timeout=60, max_retries=1,
+                           rate_limiter=limiter)
+
+
+# ---------------------------------------------------------------- rate limits & circuit breaker
+# Two kinds of 429: a per-minute limit (wait the few seconds the provider asks, then retry the
+# same model) and a daily quota (skip that model until it resets and use the fallback).
+_SHORT_WAIT_MAX_S = 65.0
+_down_until: dict[int, float] = {}
+
+
+def _is_rate_limit(exc: Exception) -> bool:
+    text = f"{type(exc).__name__} {exc}".lower()
+    return any(k in text for k in ("ratelimit", "resource_exhausted", "resourceexhausted", "429", "quota"))
+
+
+def _retry_after_s(exc: Exception) -> float:
+    """Seconds the provider asks us to wait ("Please retry in 29.8s" / "in 3h13m30s")."""
+    text = str(exc)
+    if "retry in " not in text:
+        return 120.0
+    token = text.split("retry in ", 1)[1].split()[0].rstrip(".,'\"")
+    seconds, number = 0.0, ""
+    for ch in token:
+        if ch.isdigit() or ch == ".":
+            number += ch
+        elif ch in "hms" and number:
+            seconds += float(number) * {"h": 3600, "m": 60, "s": 1}[ch]
+            number = ""
+    return seconds or 120.0
+
+
+def _healthy(model) -> bool:
+    return model is not None and _down_until.get(id(model), 0.0) <= time.monotonic()
+
+
+def _trip(model, seconds: float, exc: Exception) -> None:
+    _down_until[id(model)] = time.monotonic() + seconds
+    log.warning("Model quota exhausted, using the fallback for %ds: %s", int(seconds), str(exc)[:120])
+
+
+@lru_cache(maxsize=1)
+def get_llm() -> BaseChatModel:
+    s = get_settings()
+    return _build(s.llm_provider, s.llm_model)
+
+
+@lru_cache(maxsize=1)
+def get_fast_llm() -> BaseChatModel:
+    s = get_settings()
+    # same model -> same client, so both share ONE rate limiter (quotas are per model)
+    return _build(s.llm_provider, s.fast_model) if s.fast_model and s.fast_model != s.llm_model else get_llm()
+
+
+@lru_cache(maxsize=1)
+def get_fallback_llm() -> BaseChatModel | None:
+    s = get_settings()
+    if not s.fallback_model:
+        return None
+    return _build(s.fallback_provider or s.llm_provider, s.fallback_model)
+
+
+def model_label() -> str:
+    s = get_settings()
+    fb = f" (fallback {s.fallback_model})" if s.fallback_model else ""
+    return f"{s.llm_provider}:{s.llm_model}{fb}"
+
+
+def structured_call(schema: type[T], messages: Sequence[BaseMessage], attempts: int = 3,
+                    fast: bool = False) -> T:
+    """Invoke the model and return a validated `schema` instance, or raise LLMError.
+    fast=True uses FAST_MODEL (cheap bulk extraction); the fallback model is the safety net."""
+    last_error = "no attempt made"
+    candidates = [m for m in (get_fast_llm() if fast else get_llm(), get_fallback_llm()) if m is not None]
+    healthy = [m for m in candidates if _healthy(m)] or candidates  # all tripped: try anyway
+    for model in healthy:
+        runnable = model.with_structured_output(schema, include_raw=True)
+        convo = list(messages)
+        for attempt in range(attempts):
+            try:
+                out = runnable.invoke(convo)
+            except Exception as exc:  # provider error, timeout, quota...
+                last_error = f"{type(exc).__name__}: {exc}"[:300]
+                if _is_rate_limit(exc):
+                    wait = _retry_after_s(exc)
+                    if wait <= _SHORT_WAIT_MAX_S and attempt + 1 < attempts:  # per-minute limit
+                        log.warning("Rate limited; waiting %.0fs as the provider asks", wait)
+                        time.sleep(wait + 1)
+                        continue
+                    _trip(model, wait, exc)  # daily quota: skip this model until it resets
+                    break
+                log.warning("LLM call failed (%s), attempt %d", last_error, attempt + 1)
+                if attempt >= 1:  # failed twice (overloaded / timeout): the fallback is faster than waiting
+                    break
+                time.sleep(1.0)
+                continue
+            parsed, err = out.get("parsed"), out.get("parsing_error")
+            if parsed is not None and err is None:
+                return parsed
+            last_error = f"output did not match {schema.__name__}: {err}"[:800]
+            log.warning("Malformed structured output, attempt %d: %s", attempt + 1, last_error)
+            convo = list(messages) + [HumanMessage(
+                f"Your previous answer was rejected: {last_error}\n"
+                f"Answer again with valid {schema.__name__} output only.")]
+    raise LLMError(last_error)
+
+
+def tool_model(tools: list):
+    """Main model with tools bound; falls back to the fallback model on provider errors."""
+    main, fb = get_llm(), get_fallback_llm()
+    if fb is not None and not _healthy(main):  # main is rate-limited right now
+        main, fb = fb, None
+    bound = main.bind_tools(tools)
+    return bound.with_fallbacks([fb.bind_tools(tools)]) if fb else bound
