@@ -79,10 +79,15 @@ def _no_search_brief(state: ScoutState) -> dict:
     clarifying rounds). Say so plainly; publish no market figures."""
     a = state["assessment"]
     llm_down = a.get("stop_reason") == "llm_unavailable"
-    role = a.get("role") or state["request_text"]
+    role = (a.get("role") if a.get("role_known", True) else "") or state["request_text"]
     summary = ("The language model was unavailable (rate limit, quota or outage), so the request could not be "
                "read and no postings were searched. Nothing here describes the market - please rerun shortly."
                if llm_down else
+               f"The request '{state['request_text']}' and the answers did not name a "
+               + ("job role" if not a.get("role_known", True) else "location")
+               + " to research, so no postings were searched rather than guessing one. Please rerun with e.g. "
+               "'Data Analyst, Bangalore'."
+               if not a.get("role_known", True) or not a.get("location_known", True) else
                f"No location the jobs API covers could be agreed for '{state['request_text']}', so no postings were "
                "searched. Supported countries: " + ", ".join(SUPPORTED_COUNTRIES.values()) + ".")
     plan = {"title_variants": [role], "location": None, "country_code": a.get("country_code") or "us"}
@@ -172,6 +177,12 @@ def write_brief(state: ScoutState, *, store: BaseStore) -> dict:
     lead = list(dict.fromkeys(top[k] for k in map(analysis.skill_key, draft.lead_skills) if k in top))
     lead = lead or list(top.values())[:5]
     band = analysis.salary_band_from_stats(stats)
+    if band is None:  # fixed wording: the advice must not depend on the model's phrasing
+        sal = stats["salary"]
+        draft.salary_band_comment = (
+            f"No band: only {sal['disclosed_count']} of "
+            f"{stats['relevant_postings']} postings disclose pay, fewer than the {analysis.MIN_PAY_SAMPLE} needed "
+            "for a reliable range. Use your internal bands or a salary survey for this role and location.")
 
     brief = MarketBrief(
         role=role, location=str(location),

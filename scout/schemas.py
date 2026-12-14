@@ -51,6 +51,10 @@ class RequestAssessment(BaseModel):
         default_factory=list, max_length=3,
         description="1-3 targeted questions for the user, each offering concrete options. Empty when is_clear.")
     assumptions: list[str] = Field(default_factory=list, description="Defaults or guesses you made.")
+    role_known: bool = Field(
+        default=True, description="False if neither the request nor any answer names or hints at a real job.")
+    location_known: bool = Field(
+        default=True, description="False if neither the request nor any answer names or hints at a place.")
 
 
 # ---------------------------------------------------------------- planning

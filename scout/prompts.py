@@ -14,6 +14,9 @@ The request is CLEAR when both hold:
 2. The location is a searchable place in a supported country. A city is fine. A US state, a
    country or a large region is ambiguous ONLY when the user might mean one city in it
    (e.g. "Texas" could be the whole state or Austin/Houston/Dallas) - ask which.
+   If the user already says it is the whole area ("anywhere in", "across", "nationwide",
+   "all of", "remote in <country>"), it is NOT ambiguous: location_scope="country" (or
+   "region"), is_clear=true, and do not ask about cities.
 Supported countries (Adzuna codes): {_COUNTRIES}.
 
 Never ask about things with sensible defaults: seniority defaults to "any", work mode to "any",
@@ -25,7 +28,11 @@ If clarifications were already given, use them. If an answer is still vague, and
 round number allows, ask ONE sharper follow-up; otherwise choose the most common
 interpretation, set is_clear=true and write the guess in `assumptions`.
 If the location is outside the supported countries, set country_code=null and ask for a
-supported location."""
+supported location.
+Never invent what was not given. Set role_known=false when nothing in the request or the
+answers names or hints at an actual job (gibberish, "not sure" to everything); set
+location_known=false when nothing names or hints at a place. Guessing between real options
+("Engineer" -> software engineer) is fine; making up a role or a city from nothing is not."""
 
 PLAN = """You plan a job-postings search on the Adzuna API for a talent market brief.
 Produce:
@@ -55,7 +62,8 @@ Rules:
 - Never repeat a search you already made (same title, location and date window) - it is
   skipped and wastes a step. Earlier rounds' searches are listed in the message.
 - Choose `pages` so the combined results approach the target (each page is 50 postings, max
-  4 pages per call). For a whole-country search leave `where` out entirely.
+  4 pages per call). To get more of a productive title, call it again with start_page set to
+  the summary's next_start_page. For a whole-country search leave `where` out entirely.
 - If a call returns an error, retry it at most once; if it fails again move on.
 - If results look off-topic (see sample_titles), you may make one extra call with a more
   precise title.
@@ -108,9 +116,8 @@ Hard rules:
   that the search pulled in such roles, which shows the brief is about the right job.
 - If the location says the search was broadened to the whole country, say plainly that the
   figures are national, not for the requested city.
-- salary_band is the band the brief publishes. When it is null, salary_band_comment explains to the
-  client that too few employers disclose pay for a reliable band (quote no range) and suggests
-  using their internal bands or a salary survey.
+- salary_band is the band the brief publishes. When it is null, give no pay range anywhere and
+  keep salary_band_comment short (the system replaces it with a standard note).
 - Skill shares: quote `share_of_skill_postings` (share among postings whose snippet lists any
   skill) and say so, because many snippets contain only a company intro.
 - Each insight's `postings_behind_it` is the sample size of the statistic it uses (e.g. the

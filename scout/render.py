@@ -35,7 +35,8 @@ def render_markdown(b: dict) -> str:
 
     out += ["## Market data", "", "**Demand**", "",
             f"- Relevant postings analysed: {st['relevant_postings']} (filtered out as off-target: {st['filtered_as_irrelevant']})",
-            f"- Total matching ads Adzuna reports for the market: {st['total_available_in_market']:,}",
+            f"- Adzuna's market size (largest single title search): {st['total_available_in_market']:,} ads "
+            "(the fetched set adds other title variants)",
             f"- Posted in last 7 days: {st['recency']['posted_last_7_days']} · last 30 days: "
             f"{st['recency']['posted_last_30_days']} · median age: {st['recency']['median_age_days']} days",
             f"- Distinct employers: {st['distinct_employers']} · top-5 share: {st['top5_employer_share']:.0%}", ""]

@@ -44,6 +44,10 @@ class FakeModel:
 
     def _RequestAssessment(self, t: str):
         req = re.search(r"Hiring request: '([^']*)'", t).group(1)
+        if "asdfgh" in req:
+            return RequestAssessment(role="", location="", location_scope="unknown", country_code=None,
+                                     is_clear=False, role_known=False, location_known=False,
+                                     questions=["Which job role should I research, and in which city?"])
         if "Tokyo" in req:  # outside Adzuna's countries, and the user never names another place
             return RequestAssessment(role="Software Engineer", location="Tokyo", location_scope="city",
                                      country_code=None, is_clear=False, ambiguities=["Japan is not supported"],

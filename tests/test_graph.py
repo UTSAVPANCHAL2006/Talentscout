@@ -157,3 +157,13 @@ def test_unsupported_location_is_not_replaced_by_a_guess(fake_llm, fake_adzuna):
     pause = run_to_pause(app, cfg, runner.resume({q: "not sure" for q in pause["questions"]}))
     assert pause is None and fake_adzuna.calls == []
     assert "No location the jobs API covers" in app.get_state(cfg).values["brief"]["summary"]
+
+
+def test_nonsense_request_is_not_turned_into_a_guessed_market(fake_llm, fake_adzuna):
+    app, cfg = build_graph(), runner.new_thread()
+    pause = run_to_pause(app, cfg, runner.start_payload("asdfgh qwerty", {}, "u13", False))
+    for _ in range(2):
+        assert pause["type"] == "clarify"
+        pause = run_to_pause(app, cfg, runner.resume({q: "not sure" for q in pause["questions"]}))
+    assert pause is None and fake_adzuna.calls == []
+    assert "did not name a job role" in app.get_state(cfg).values["brief"]["summary"]

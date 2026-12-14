@@ -70,8 +70,8 @@ def route_after_intake(state: ScoutState) -> str:
         return "plan_search"
     if state.get("clarify_rounds", 0) < get_settings().max_clarify_rounds:
         return "clarify"
-    if a.get("country_code") is None:
-        return "write_brief"
+    if a.get("country_code") is None or not a.get("role_known", True) or not a.get("location_known", True):
+        return "write_brief"  # would have to invent the role or the market: stop honestly
     return "plan_search"  # out of rounds: proceed on the recorded assumptions
 
 
