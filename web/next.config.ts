@@ -14,6 +14,7 @@ const lanAddresses = Object.values(networkInterfaces())
   .map((a) => a!.address);
 
 const nextConfig: NextConfig = {
+  devIndicators: false,   // no floating "N" badge over the sidebar
   allowedDevOrigins: ["127.0.0.1", "localhost", ...lanAddresses],
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` }];

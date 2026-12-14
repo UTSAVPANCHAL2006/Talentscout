@@ -29,7 +29,6 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"scout" | "how">("scout");
-  const [health, setHealth] = useState<{ model: string; adzuna_configured: boolean } | null>(null);
   const [backendDown, setBackendDown] = useState(false);
   const [prefs, setPrefs] = useState<Record<string, string>>({});
   const [recent, setRecent] = useState<{ brief: MarketBrief; markdown: string }[]>([]);
@@ -42,7 +41,7 @@ export default function Home() {
     let stop = false;
     async function check() {
       try {
-        setHealth(await getHealth());
+        await getHealth();
         setBackendDown(false);
         getPreferences(userId).then(setPrefs).catch(() => {});
       } catch {
@@ -97,8 +96,6 @@ export default function Home() {
       <Sidebar
         run={run}
         busy={busy}
-        health={health}
-        backendDown={backendDown}
         recent={recent.map((r) => r.brief)}
         onOpenRecent={(i) => { setShown(recent[i]); setTab("scout"); }}
       />

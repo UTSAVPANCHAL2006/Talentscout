@@ -1,7 +1,7 @@
 "use client";
 
 // Left sidebar: the agent's pipeline as a timeline that lights up as the graph runs,
-// recent briefs from this session, and backend status.
+// and recent briefs from this session.
 
 import type { MarketBrief, RunView } from "@/lib/api";
 import Icon, { type IconName } from "./Icon";
@@ -27,13 +27,11 @@ const OUTLOOK = { Favourable: "good", Competitive: "warn", "Hard to fill": "bad"
 interface Props {
   run: RunView | null;
   busy: boolean;
-  health: { model: string; adzuna_configured: boolean } | null;
-  backendDown: boolean;
   recent: MarketBrief[];
   onOpenRecent: (index: number) => void;
 }
 
-export default function Sidebar({ run, busy, health, backendDown, recent, onOpenRecent }: Props) {
+export default function Sidebar({ run, busy, recent, onOpenRecent }: Props) {
   const visited = new Set((run?.steps ?? []).map((s) => s.node));
   const pausedAt = run?.status === "needs_input" ? (run.pause?.type === "clarify" ? "clarify" : "review_plan") : null;
   const lastNode = run?.steps.at(-1)?.node;
@@ -88,31 +86,6 @@ export default function Sidebar({ run, busy, health, backendDown, recent, onOpen
         ))}
       </div>
 
-      <div className="side-card">
-        <div className="row-between">
-          <span><span className={`status-dot ${backendDown ? "off" : ""}`} />Agent API</span>
-          <span className="muted">{backendDown ? "offline" : "online"}</span>
-        </div>
-        <div className="row-between">
-          <span><span className={`status-dot ${health?.adzuna_configured ? "" : "off"}`} />Adzuna jobs</span>
-          <span className="muted">{health?.adzuna_configured ? "connected" : "no keys"}</span>
-        </div>
-        {health && <ModelLine label={health.model} />}
-      </div>
-      <div className="side-foot">LangGraph · LangChain · Adzuna · Next.js</div>
     </aside>
-  );
-}
-
-// "google_genai:gemini-3.5-flash-lite (fallbacks a, b)" -> main model + fallback count.
-function ModelLine({ label }: { label: string }) {
-  const [main, rest = ""] = label.split(" (fallback");
-  const fallbacks = rest ? rest.split(",").length : 0;  // " a, b)" -> 2
-  return (
-    <div className="model" title={label}>
-      <Icon name="spark" size={12} />
-      <span className="mono">{main.split(":").pop()}</span>
-      {fallbacks > 0 && <span className="muted">+{fallbacks}</span>}
-    </div>
   );
 }
