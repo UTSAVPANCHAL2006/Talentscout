@@ -4,8 +4,9 @@
 //
 //   idle ──submit──▶ working ──▶ paused (clarify / plan_review) ──answer──▶ working ──▶ done
 //
-// The Python backend runs the LangGraph graph. When the graph hits interrupt() the API
-// returns status "needs_input" and we show a form; answering calls /resume.
+// The Python backend runs the LangGraph graph in the background. We poll the run every
+// second and show the agent's real steps as they finish. When the graph hits interrupt()
+// the run reports "needs_input" and we show a form; answering calls /resume.
 
 import { useEffect, useState } from "react";
 import BriefView from "@/components/BriefView";
@@ -16,24 +17,17 @@ import PlanReview from "@/components/PlanReview";
 import RequestForm from "@/components/RequestForm";
 import Sidebar from "@/components/Sidebar";
 import {
-  answerQuestions, getHealth, getPreferences, reviewPlan, startRun,
+  answerQuestions, getHealth, getPreferences, getRun, reviewPlan, startRun,
   type MarketBrief, type RunView, type SearchPlan, type StartRunInput,
 } from "@/lib/api";
 
-const WORKING_HINTS = [
-  "Reading the request…",
-  "Planning title variants and location…",
-  "Calling the Adzuna jobs API…",
-  "Analysing postings in parallel batches…",
-  "Computing pay percentiles and skill counts…",
-  "Writing the brief…",
-];
+const POLL_MS = 1000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export default function Home() {
   const [run, setRun] = useState<RunView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hint, setHint] = useState(0);
   const [tab, setTab] = useState<"scout" | "how">("scout");
   const [health, setHealth] = useState<{ model: string; adzuna_configured: boolean } | null>(null);
   const [backendDown, setBackendDown] = useState(false);
@@ -48,22 +42,20 @@ export default function Home() {
     getPreferences(userId).then(setPrefs).catch(() => {});
   }, []);
 
-  // Rotate the "working" hint every few seconds so a long run does not look frozen.
-  useEffect(() => {
-    if (!busy) return;
-    const t = setInterval(() => setHint((h) => Math.min(h + 1, WORKING_HINTS.length - 1)), 6000);
-    return () => clearInterval(t);
-  }, [busy]);
-
-  // Wraps every API call: shows the spinner, stores the result, catches errors.
+  // Wraps every API call: starts the work, then polls until the agent pauses or finishes.
   async function act(fn: () => Promise<RunView>) {
     setBusy(true);
     setError(null);
-    setHint(0);
     setTab("scout");
     try {
-      const view = await fn();
+      let view = await fn();
       setRun(view);
+      while (view.status === "running") {
+        await sleep(POLL_MS);
+        view = await getRun(view.thread_id);
+        setRun(view); // live: the sidebar and the trace update as each node finishes
+      }
+      if (view.status === "error") throw new Error(view.error ?? "The agent stopped with an error.");
       if (view.status === "done" && view.brief && view.brief_markdown) {
         const item = { brief: view.brief, markdown: view.brief_markdown };
         setShown(item);
@@ -139,7 +131,7 @@ export default function Home() {
 
               {busy && (
                 <div className="card">
-                  <div className="working"><div className="spinner" /> <b>{WORKING_HINTS[hint]}</b> <span className="muted small">usually 30–90 seconds</span></div>
+                  <div className="working"><div className="spinner" /> <b>{run?.steps.at(-1)?.text ?? "Reading the request…"}</b> <span className="muted small">{run?.steps.length ?? 0} steps done · usually 30–90 seconds</span></div>
                   <div className="shimmer" style={{ marginTop: 16, width: "80%" }} />
                   <div className="shimmer" style={{ marginTop: 8, width: "55%" }} />
                 </div>

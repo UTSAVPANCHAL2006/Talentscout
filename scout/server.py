@@ -2,9 +2,9 @@
 
 The web page never talks to LangGraph directly. It calls these endpoints:
 
-    POST /api/runs                      start a run           -> returns "needs_input" or "done"
-    POST /api/runs/{thread_id}/resume   answer the pause      -> returns "needs_input" or "done"
-    GET  /api/runs/{thread_id}          read a run's current state
+    POST /api/runs                      start a run (runs in the background) -> "running"
+    POST /api/runs/{thread_id}/resume   answer the pause (runs in the background) -> "running"
+    GET  /api/runs/{thread_id}          poll: "running" (live steps), "needs_input", "done" or "error"
     GET  /api/health                    is the server configured?
 
 Each run is one LangGraph *thread*. The checkpointer saves the thread after every node,
@@ -17,6 +17,7 @@ Run it:  uvicorn scout.server:api --reload --port 8000
 from __future__ import annotations
 
 import os
+import threading
 from typing import Any, Literal, Optional
 
 from dotenv import load_dotenv
@@ -38,6 +39,10 @@ from .memory import load_preferences, open_store  # noqa: E402
 store = open_store(get_settings().memory_db_path)
 graph = build_graph(store=store)
 progress: dict[str, list[dict]] = {}  # thread_id -> [{"node": ..., "text": ...}], shown in the UI
+# A run executes in a background thread so the UI can poll real progress (which node is
+# running now) instead of waiting on one long HTTP request. thread_id -> "running" | "error: ..."
+activity: dict[str, str] = {}
+_lock = threading.Lock()
 
 api = FastAPI(title="Talent Market Scout API")
 api.add_middleware(
@@ -67,7 +72,8 @@ class ResumeRun(BaseModel):
 
 class RunView(BaseModel):
     thread_id: str
-    status: Literal["needs_input", "done"]
+    status: Literal["running", "needs_input", "done", "error"]
+    error: Optional[str] = None
     pause: Optional[dict[str, Any]] = None      # what the agent is asking, when paused
     steps: list[dict[str, str]]                  # progress log: [{"node", "text"}]
     brief: Optional[dict[str, Any]] = None
@@ -79,26 +85,40 @@ def _config(thread_id: str) -> dict:
     return {**runner.new_thread(), "configurable": {"thread_id": thread_id}}
 
 
-def _run_until_pause(thread_id: str, payload: Any) -> RunView:
-    """Run the graph until it pauses or finishes, recording each finished node."""
+def _drive(thread_id: str, payload: Any) -> None:
+    """Background worker: run the graph until it pauses or finishes, recording each node."""
     steps = progress.setdefault(thread_id, [])
     try:
         for node, update in runner.step(graph, _config(thread_id), payload):
             steps.append({"node": node, "text": runner.describe(node, update)})
-    except Exception as exc:  # last-resort guard: report, don't crash the server
-        raise HTTPException(status_code=500, detail=f"Agent error: {type(exc).__name__}: {exc}") from exc
+        activity.pop(thread_id, None)
+    except Exception as exc:  # last-resort guard: report it to the UI, never crash the server
+        activity[thread_id] = f"error: Agent error: {type(exc).__name__}: {str(exc)[:300]}"
+
+
+def _launch(thread_id: str, payload: Any) -> RunView:
+    with _lock:
+        if activity.get(thread_id) == "running":
+            raise HTTPException(status_code=409, detail="This run is already working.")
+        activity[thread_id] = "running"
+    threading.Thread(target=_drive, args=(thread_id, payload), daemon=True).start()
     return _view(thread_id)
 
 
 def _view(thread_id: str) -> RunView:
+    state = activity.get(thread_id, "")
+    steps = progress.get(thread_id, [])
+    if state == "running":
+        return RunView(thread_id=thread_id, status="running", steps=steps)
+    if state.startswith("error: "):
+        return RunView(thread_id=thread_id, status="error", error=state[len("error: "):], steps=steps)
     snap = graph.get_state(_config(thread_id))
     if not snap.values:
         raise HTTPException(status_code=404, detail="Unknown run")
     pause = runner.pending_interrupt(graph, _config(thread_id))
     values = snap.values
     return RunView(thread_id=thread_id, status="needs_input" if pause else "done", pause=pause,
-                   steps=progress.get(thread_id, []), brief=values.get("brief"),
-                   brief_markdown=values.get("brief_markdown"))
+                   steps=steps, brief=values.get("brief"), brief_markdown=values.get("brief_markdown"))
 
 
 # ------------------------------------------------------------------ endpoints
@@ -120,7 +140,7 @@ def start_run(body: StartRun) -> RunView:
     options = {k: v for k, v in {"seniority": body.seniority, "work_mode": body.work_mode,
                                  "currency": (body.currency or "").upper() or None}.items() if v}
     payload = runner.start_payload(body.request_text.strip(), options, body.user_id, body.review_plan)
-    return _run_until_pause(thread_id, payload)
+    return _launch(thread_id, payload)
 
 
 @api.post("/api/runs/{thread_id}/resume", response_model=RunView)
@@ -132,7 +152,7 @@ def resume_run(thread_id: str, body: ResumeRun) -> RunView:
         value: Any = body.answers or {}
     else:
         value = {"action": body.action or "approve", "plan": body.plan or {}}
-    return _run_until_pause(thread_id, runner.resume(value))
+    return _launch(thread_id, runner.resume(value))
 
 
 @api.get("/api/runs/{thread_id}", response_model=RunView)

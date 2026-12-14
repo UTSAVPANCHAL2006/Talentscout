@@ -55,7 +55,7 @@ export default function BriefView({ brief, markdown }: { brief: MarketBrief; mar
           <div className="outlook-reason">{brief.hiring_outlook.reason}</div>
         </div>
         <Tile k="Relevant postings" v={s.relevant_postings.toLocaleString()} sub={`${s.filtered_as_irrelevant} filtered as off-target`} />
-        <Tile k="Market size (Adzuna)" v={s.total_available_in_market.toLocaleString()} sub="matching ads reported" />
+        <Tile k="Market size (Adzuna)" v={s.total_available_in_market.toLocaleString()} sub="ads for the largest title search" />
         <Tile k="Fresh demand" v={String(s.recency.posted_last_7_days)} sub={`posted in last 7 days · median age ${s.recency.median_age_days ?? "n/a"}d`} />
         <Tile k="Median pay / year" v={money(payDist?.median, sal.currency)}
               sub={sal.disclosed ? `${sal.disclosed_count} employer-disclosed (${pct(sal.disclosure_share)})` : payDist ? "Adzuna estimates only" : "no pay data"} />
@@ -139,11 +139,11 @@ export default function BriefView({ brief, markdown }: { brief: MarketBrief; mar
         ) : <p className="muted small">No clarifying questions were needed.</p>}
         <p className="small">
           {notes.search_plan?.title_variants ? (
-            <>Searched <b>{notes.search_plan.title_variants.join(" / ")}</b> in {notes.search_plan.location ?? "the whole country"} ({notes.search_plan.country_code.toUpperCase()}),</>
+            <>Searched <b>{notes.search_plan.title_variants.join(" / ")}</b> in {notes.search_plan.location ?? "the whole country"} ({notes.search_plan.country_code.toUpperCase()}), last {notes.search_plan.max_days_old} days · {notes.tool_calls} tool calls · </>
           ) : (
-            <>No search was run,</>
+            <>No search was run · </>
           )}
-          last {notes.search_plan.max_days_old} days · {notes.tool_calls} tool calls · <span className="mono">{notes.llm_model}</span>
+          <span className="mono">{notes.llm_model}</span>
         </p>
         {notes.assumptions.length > 0 && <><b className="small">Assumptions</b><ul>{notes.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul></>}
         {notes.warnings.length > 0 && <><b className="small">Warnings</b><ul className="warn-text">{notes.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></>}

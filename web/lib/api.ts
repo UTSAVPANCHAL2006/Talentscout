@@ -101,7 +101,9 @@ export type Pause =
 
 export interface RunView {
   thread_id: string;
-  status: "needs_input" | "done";
+  // "running": the agent is working in the background; poll getRun() for live steps
+  status: "running" | "needs_input" | "done" | "error";
+  error?: string | null;
   pause: Pause | null;
   steps: { node: string; text: string }[];
   brief: MarketBrief | null;
@@ -149,6 +151,10 @@ export function reviewPlan(threadId: string, action: "approve" | "edit", plan?: 
     method: "POST",
     body: JSON.stringify({ action, plan }),
   });
+}
+
+export function getRun(threadId: string) {
+  return call<RunView>(`/api/runs/${threadId}`);
 }
 
 export function getHealth() {
