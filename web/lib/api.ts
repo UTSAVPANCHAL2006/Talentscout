@@ -134,13 +134,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(`${API_URL}${path}`, { ...init, headers: { "Content-Type": "application/json" } });
   } catch {
-    throw new ApiError("Cannot reach the backend. Is it running? (uvicorn scout.server:api --port 8000)", 0);
+    throw new ApiError("Cannot reach the backend. It may be waking up (about a minute); try again shortly.", 0);
   }
   if (!res.ok) {
     // FastAPI puts the error message in {"detail": "..."}; the proxy answers 500/502 when the backend is down
     const body = await res.json().catch(() => ({}));
     const detail = typeof body.detail === "string" ? body.detail
-      : res.status >= 500 ? "The backend is not responding. Is it running on port 8000?"
+      : res.status >= 500 ? "The backend is not responding. It may be waking up (about a minute); try again shortly."
       : `Request failed (${res.status})`;
     throw new ApiError(detail, res.status);
   }
