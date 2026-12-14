@@ -57,6 +57,8 @@ def check(result: dict, expect: dict) -> list[str]:
         problems.append(f"only {result['relevant']} relevant postings (wanted {expect['min_relevant']}+)")
     if "min_fetched" in expect and result["fetched"] < expect["min_fetched"]:
         problems.append(f"only {result['fetched']} postings fetched (wanted {expect['min_fetched']}+)")
+    if "max_fetched" in expect and result["fetched"] > expect["max_fetched"]:
+        problems.append(f"{result['fetched']} postings fetched (wanted at most {expect['max_fetched']}: should not guess)")
     if "currency" in expect and result["currency"] != expect["currency"]:
         problems.append(f"currency {result['currency']} (wanted {expect['currency']})")
     if len(result["brief"]["insights"]) == 0:

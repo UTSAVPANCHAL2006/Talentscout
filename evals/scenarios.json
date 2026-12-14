@@ -88,11 +88,12 @@
    }
   },
   {
-   "name": "nonsense input",
+   "name": "nonsense input (must not guess)",
    "request": "asdfgh qwerty",
    "answer": "not sure",
    "expect": {
-    "completes": true
+    "pauses_at_least": 1,
+    "max_fetched": 0
    }
   },
   {
