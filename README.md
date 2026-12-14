@@ -66,7 +66,7 @@ graph TD
 ### Design decisions worth knowing
 
 - **The LLM judges, code counts.** No regex or keyword lists make judgements. The LLM decides relevance, skills and stated pay per posting. Python does the maths. The writer only phrases findings from the stats JSON. After the writer runs, code **caps each insight's confidence by its sample size**, clamps `postings_behind_it`, drops posting ids and skills that are not in the data, and checks that every number in the text exists in the stats (one repair round, then the sentence is removed).
-- **Measured, not assumed.** `python -m evals.relevance` runs the classifier on 49 hand-labelled real postings, 22 of them Data Analyst roles and 27 adjacent roles. Current result: **96% accuracy, 95% precision, 95% recall, 98% run-to-run agreement** on the role-or-not decision.
+- **Measured, not assumed.** `python -m evals.relevance` runs the classifier on 49 hand-labelled real postings, 22 of them Data Analyst roles and 27 adjacent roles. Current result: **98% accuracy, 95% precision, 100% recall, 100% run-to-run agreement** on the role-or-not decision.
 - **Failure is explicit.** A batch the model cannot answer is split and retried. Postings that still have no verdict are **left out and counted**, never guessed. A client-side rate limiter keeps calls under the provider's per-minute limit. On a 429 the agent waits the few seconds the provider asks for, or, when the daily quota is used up, it switches to the fallback model. If no model answers at all, or no supported location is agreed, the brief says so and nothing is guessed.
 - **The tool returns `content_and_artifact`.** The model sees a short JSON summary (count, sample titles, errors) while the full postings go into graph state as the tool's artifact. Hundreds of descriptions never pass through the fetch model's context.
 - **Deterministic broadening.** Retries are predictable and explainable: retry 1 doubles the date window and adds a 50 km radius. Retry 2 searches the whole country.
@@ -162,7 +162,7 @@ The scenarios cover five countries and currencies, a market with more than 200 p
 ## Deploying (optional)
 
 - **Backend → Render / Railway.** Start command `uvicorn scout.server:api --host 0.0.0.0 --port $PORT`. Set the `.env` values as environment variables, plus `FRONTEND_ORIGINS=https://<your-vercel-app>.vercel.app`.
-- **Frontend → Vercel.** Root directory `web`, and set `NEXT_PUBLIC_API_URL=https://<your-backend-url>`.
+- **Frontend → Vercel.** Root directory `web`, and set `BACKEND_URL=https://<your-backend-url>`. The Next.js server proxies `/api/*` there, so the browser needs no CORS setup.
 
 ## Project layout
 
@@ -206,6 +206,6 @@ WRITEUP.md             one-page write-up
 - **Demand, not supply.** The outlook infers difficulty from postings. There is no candidate-side data such as applicant counts or profiles.
 - **Pay disclosure is rare** in Indian postings (often under 10%), so salary bands are frequently Low confidence or absent. The brief says so rather than filling the gap.
 - **Currency conversion** uses static, approximate FX rates (`analysis.FX_PER_USD`), and the brief flags it when they are used.
-- **Relevance** is judged by an LLM classifier (measured at 96% on the eval set). Grey-zone titles such as "Data Science Analyst" can still go either way. Every verdict and its reason is saved in `postings.json` for audit.
+- **Relevance** is judged by an LLM classifier (measured at 98% on the eval set). Grey-zone titles such as "Data Science Analyst" can still go either way. Every verdict and its reason is saved in `postings.json` for audit.
 - **Paused runs live in memory** (`MemorySaver`) and are lost if the server restarts. Swap in `SqliteSaver` for persistence.
 - Only the 19 countries Adzuna covers are supported.

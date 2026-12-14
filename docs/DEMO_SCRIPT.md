@@ -15,7 +15,7 @@ In the UI, type "Engineer, Texas". The pause appears, and the sidebar shows *Cla
 Answer "Software" and "Austin", then show the brief.
 
 **1:30 – 2:05 · Why it is the right job (`scout/nodes/classify.py`)**
-"A keyword search pulls in the wrong jobs: for Data Analyst you also get Business Analysts and Data Engineers. So the planner writes a relevance rubric, and an LLM classifier judges every posting against it, writing a reason first. The 'enough postings?' decision counts only postings that really are the role. I measured the classifier on 49 hand-labelled real postings: 96% accuracy, 95% precision."
+"A keyword search pulls in the wrong jobs: for Data Analyst you also get Business Analysts and Data Engineers. So the planner writes a relevance rubric, and an LLM classifier judges every posting against it, writing a reason first. The 'enough postings?' decision counts only postings that really are the role. I measured the classifier on 49 hand-labelled real postings: 98% accuracy, 100% recall."
 Optionally show `python -m evals.relevance` and a few `evidence` lines in `samples/01_.../postings.json`.
 
 **2:05 – 2:35 · Why the numbers are trustworthy (`scout/nodes/brief.py`, `analysis.py`)**
