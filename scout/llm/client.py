@@ -230,12 +230,14 @@ def structured_call(schema: type[T], messages: Sequence[BaseMessage], attempts: 
 
                     if kind == "rate_limit":
                         wait = retry_after_seconds(exc)
-                        if wait <= MAX_SHORT_WAIT and attempt + 1 < attempts:
-                            # per-minute limit: wait as long as the provider asks, then retry
+                        if wait <= MAX_SHORT_WAIT and attempt + 1 < attempts and is_last_model:
+                            # per-minute limit and nobody else to ask: wait as long as the provider says
                             log.warning("Rate limited; waiting %.0fs as the provider asks", wait)
                             time.sleep(wait + 1)
                             continue
-                        pause_model(model, wait, exc)  # daily quota: skip this model until it resets
+                        # Skip this model until its limit resets (seconds for a per-minute limit,
+                        # hours for a daily quota). Another model answers now instead of us waiting.
+                        pause_model(model, wait, exc, why="rate limited")
                         break
 
                     if kind == "key_rejected":

@@ -42,6 +42,33 @@ def test_exhausted_models_fall_through_the_chain(monkeypatch):
     assert (main.calls, second.calls, third.calls) == (1, 1, 2)
 
 
+MINUTE = "429 Rate limit reached on tokens per minute (TPM). Please try again in 6.8s."
+
+
+def test_per_minute_limit_moves_to_the_next_model_instead_of_waiting(monkeypatch):
+    waits = []
+    main, second = Scripted(MINUTE), Scripted()
+    chain_models(monkeypatch, main, second)
+    monkeypatch.setattr(client.time, "sleep", waits.append)
+    assert client.structured_call(Answer, []).text == "ok"
+    assert (main.calls, second.calls, waits) == (1, 1, [])
+
+
+def test_per_minute_limit_on_the_only_model_waits_and_retries(monkeypatch):
+    class LimitedOnce(Scripted):
+        def with_structured_output(self, schema, include_raw=True):
+            def run(_):
+                self.calls += 1
+                if self.calls == 1:
+                    raise RuntimeError(MINUTE)
+                return {"parsed": schema(text="ok"), "parsing_error": None}
+            return RunnableLambda(run)
+    only = LimitedOnce()
+    chain_models(monkeypatch, only)
+    assert client.structured_call(Answer, []).text == "ok"
+    assert only.calls == 2
+
+
 def test_retry_after_is_read_from_the_provider_message():
     assert client.retry_after_seconds(RuntimeError(DAILY)) == 3 * 3600 + 10 * 60 + 5
     assert client.retry_after_seconds(RuntimeError("Please retry in 29.8s.")) == 29.8
