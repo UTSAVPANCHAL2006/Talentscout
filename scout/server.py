@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from typing import Any, Literal, Optional
 
 from dotenv import load_dotenv
@@ -28,7 +29,7 @@ from fastapi import FastAPI, HTTPException  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
-from . import runner  # noqa: E402
+from . import llm, runner  # noqa: E402
 from .config import get_settings, missing_config  # noqa: E402
 from .graph import build_graph  # noqa: E402
 from .llm import model_label  # noqa: E402
@@ -88,9 +89,12 @@ def _config(thread_id: str) -> dict:
 def _drive(thread_id: str, payload: Any) -> None:
     """Background worker: run the graph until it pauses or finishes, recording each node."""
     steps = progress.setdefault(thread_id, [])
+    last = time.monotonic()
     try:
         for node, update in runner.step(graph, _config(thread_id), payload):
-            steps.append({"node": node, "text": runner.describe(node, update)})
+            now = time.monotonic()  # seconds this step took (parallel batches: time since the previous one)
+            steps.append({"node": node, "text": runner.describe(node, update), "secs": f"{now - last:.1f}"})
+            last = now
         activity.pop(thread_id, None)
     except Exception as exc:  # last-resort guard: report it to the UI, never crash the server
         activity[thread_id] = f"error: Agent error: {type(exc).__name__}: {str(exc)[:300]}"
@@ -127,6 +131,7 @@ def health() -> dict:
     s = get_settings()
     return {"ok": True, "model": model_label(), "adzuna_configured": bool(s.adzuna_app_id and s.adzuna_app_key),
             "missing": missing_config(), "max_parallel": s.max_parallel_llm_calls,
+            "llm_failures_since_start": dict(llm.failures),
             # which commit is live: Render sets RENDER_GIT_COMMIT on every deploy
             "version": os.getenv("RENDER_GIT_COMMIT", "local")[:7]}
 

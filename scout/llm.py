@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections import Counter
 from functools import lru_cache
 from typing import Sequence, TypeVar
 
@@ -49,6 +50,12 @@ def _build(provider: str, model: str) -> BaseChatModel:
 _SHORT_WAIT_MAX_S = 65.0
 _BUSY_S = 20.0  # an overloaded model (503 / 504 / timeout) is skipped this long by every caller
 _down_until: dict[int, float] = {}
+# Failed calls since start, by model and kind; /api/health shows it, so a slow live run can be explained.
+failures: Counter[str] = Counter()
+
+
+def _note_failure(model, kind: str) -> None:
+    failures[f"{getattr(model, 'model', '?')} {kind}"] += 1
 
 
 def _is_rate_limit(exc: Exception) -> bool:
@@ -147,6 +154,8 @@ def structured_call(schema: type[T], messages: Sequence[BaseMessage], attempts: 
                     out = runnable.invoke(convo)
                 except Exception as exc:  # provider error, timeout, quota...
                     last_error = f"{type(exc).__name__}: {exc}"[:300]
+                    _note_failure(model, "rate_limit" if _is_rate_limit(exc)
+                                  else "overloaded" if _is_overloaded(exc) else "error")
                     if _is_rate_limit(exc):
                         wait = _retry_after_s(exc)
                         if wait <= _SHORT_WAIT_MAX_S and attempt + 1 < attempts:  # per-minute limit
@@ -171,6 +180,7 @@ def structured_call(schema: type[T], messages: Sequence[BaseMessage], attempts: 
                 if parsed is not None and err is None:
                     return parsed
                 only_busy = False
+                _note_failure(model, "malformed")
                 last_error = f"output did not match {schema.__name__}: {err}"[:800]
                 log.warning("Malformed structured output, attempt %d: %s", attempt + 1, last_error)
                 convo = list(messages) + [HumanMessage(
