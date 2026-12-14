@@ -1,0 +1,16 @@
+"""The search tool's argument validation and its calls to the (fake) jobs API."""
+
+from scout.tools import _where_or_none, search_jobs
+
+
+def test_country_names_mean_whole_country():
+    # Adzuna returns 0 results for where="United Kingdom"; the whole country needs no `where`
+    assert [_where_or_none(x) for x in ("United Kingdom", "UK", "gb", "india", "Remote", "", None)] == [None] * 7
+    assert _where_or_none(" Austin, Texas ") == "Austin, Texas"
+    assert _where_or_none("Texas") == "Texas"  # a state is a real place to search
+
+
+def test_tool_drops_country_name_before_calling_the_api(fake_adzuna):
+    content, artifact = search_jobs.func(what="Software Engineer", country="gb", where="United Kingdom", pages=1)
+    assert fake_adzuna.calls[0]["where"] is None
+    assert artifact["postings"] and "error" not in content.lower().replace('"error": null', "")
