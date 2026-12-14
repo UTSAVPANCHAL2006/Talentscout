@@ -48,11 +48,10 @@ graph TD
 
 | Field | Written by | Purpose |
 |---|---|---|
-| `request_text`, `request_options`, `user_id`, `review_plan` | caller | The input: free text, optional form fields, memory namespace, second-pause switch |
-| `preferences` | intake | Read from the long-term Store, e.g. `{"currency": "USD"}` |
+| `request_text`, `request_options`, `user_id`, `review_plan` | caller | The input: free text, optional form fields, memory namespace (intake reads remembered preferences from the Store under it), second-pause switch |
 | `assessment` | intake | `RequestAssessment`; rewritten on every intake pass |
 | `clarifications`, `clarify_rounds` | clarify | Q&A history and the count of pauses (capped at 2) |
-| `plan`, `plan_feedback` | plan / review / broaden | The `SearchPlan` in force and what the user did with it |
+| `plan` | plan / review / broaden | The `SearchPlan` in force (what the user approved or edited goes into `assumptions`) |
 | `search_round` | broaden | 0 = first fetch, 1–2 = broadened retries |
 | `postings`, `total_available`, `tool_calls` | fetch | De-duplicated postings and market size |
 | `search_log` *(append)* | fetch | One row per tool call, for traceability |

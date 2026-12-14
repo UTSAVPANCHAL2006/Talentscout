@@ -41,7 +41,7 @@ def intake(state: ScoutState, *, store: BaseStore) -> dict:
                                "questions": [], "ambiguities": [], "assumptions": [], "seniority": "any",
                                "work_mode": "any", "currency": None, "location_scope": "unknown",
                                "stop_reason": "llm_unavailable"},
-                "preferences": prefs, "warnings": [f"Language model unavailable at intake: {str(exc)[:160]}"]}
+                "warnings": [f"Language model unavailable at intake: {str(exc)[:160]}"]}
 
     # Explicit = chosen in the form, or written by the user. The model's claim is checked against
     # the user's own words, because models tend to fill in the local currency.
@@ -59,7 +59,7 @@ def intake(state: ScoutState, *, store: BaseStore) -> dict:
         a.questions = a.questions or [
             "That location is outside the countries the jobs API covers. Which city in a supported country should I use?"]
     a.questions = a.questions[:3]
-    return {"assessment": {**a.model_dump(), "currency_requested": explicit_currency}, "preferences": prefs}
+    return {"assessment": {**a.model_dump(), "currency_requested": explicit_currency}}
 
 
 def route_after_intake(state: ScoutState) -> str:

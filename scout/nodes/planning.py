@@ -48,11 +48,12 @@ def review_plan(state: ScoutState) -> dict:
     """Second HITL pause: approve the plan, or send edits (any SearchPlan fields)."""
     decision = interrupt({"type": "plan_review", "plan": state["plan"]})
     if not isinstance(decision, dict) or decision.get("action", "approve") == "approve":
-        return {"plan_feedback": "approved as proposed"}
+        return {"assumptions": ["Search plan approved by you as proposed."]}
     edits = decision.get("plan") or {}
     try:
         plan = SearchPlan.model_validate({**state["plan"], **edits})
     except ValidationError as exc:
-        return {"plan_feedback": "edit rejected (invalid), original plan kept",
-                "warnings": [f"Plan edit ignored: {exc.errors()[0]['msg']}"]}
-    return {"plan": plan.model_dump(), "plan_feedback": f"edited by user: {sorted(edits)}"}
+        return {"warnings": [f"Plan edit ignored, original plan kept: {exc.errors()[0]['msg']}"]}
+    changed = sorted(k for k, v in edits.items() if state["plan"].get(k) != v)  # the UI sends the whole plan
+    note = f"Search plan edited by you: {', '.join(changed)}." if changed else "Search plan approved by you as proposed."
+    return {"plan": plan.model_dump(), "assumptions": [note]}
