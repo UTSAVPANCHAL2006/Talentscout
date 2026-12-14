@@ -82,9 +82,21 @@ export default function Sidebar({ run, busy, health, backendDown, recent, onOpen
           <span><span className={`status-dot ${health?.adzuna_configured ? "" : "off"}`} />Adzuna API</span>
           <span className="muted">{health?.adzuna_configured ? "ready" : "no keys"}</span>
         </div>
-        {health && <div className="mono muted" style={{ marginTop: 6, wordBreak: "break-all" }}>{health.model}</div>}
+        {health && <ModelLine label={health.model} />}
       </div>
       <div className="side-foot">LangGraph · LangChain · Adzuna · Next.js</div>
     </aside>
+  );
+}
+
+// "google_genai:gemini-3.5-flash-lite (fallbacks a, b)" -> main model + fallback count.
+function ModelLine({ label }: { label: string }) {
+  const [main, rest = ""] = label.split(" (fallbacks ");
+  const fallbacks = rest ? rest.replace(")", "").split(",").filter(Boolean).length : 0;
+  return (
+    <div className="model row-between" title={label}>
+      <span className="mono">{main.split(":").pop()}</span>
+      {fallbacks > 0 && <span className="muted">+{fallbacks} fallback{fallbacks > 1 ? "s" : ""}</span>}
+    </div>
   );
 }

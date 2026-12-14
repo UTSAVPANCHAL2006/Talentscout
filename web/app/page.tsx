@@ -119,9 +119,9 @@ export default function Home() {
             <>
               {!pause && !shown && (
                 <section className="hero">
-                  <span className="eyebrow-pill">⚡ Real postings · Human-in-the-loop · LangGraph</span>
+                  <span className="eyebrow-pill"><b>Agent</b> Live Adzuna postings · asks before it guesses</span>
                   <h1>Know the talent market<br />before you post the job.</h1>
-                  <p>Type a role and a location. The agent asks what it needs, pulls live postings, and returns pay, skills and demand you can trace back to real ads.</p>
+                  <p>Type a role and a location. The agent asks what it needs, reads live job postings, and returns demand, pay and skills you can trace back to real ads.</p>
                 </section>
               )}
 
@@ -134,7 +134,7 @@ export default function Home() {
                              onSubmit={(input: StartRunInput) => act(() => startRun(input))} />
               )}
 
-              {!pause && !shown && !busy && <Landing />}
+              {!pause && !shown && !busy && <Landing onOpen={(s) => setShown({ brief: s.brief, markdown: s.markdown })} />}
 
               {pause?.type === "clarify" && run && (
                 <ClarifyForm key={`${run.thread_id}-${pause.round}`} questions={pause.questions} ambiguities={pause.ambiguities}
@@ -150,7 +150,7 @@ export default function Home() {
 
               {busy && (
                 <div className="card">
-                  <div className="working"><div className="spinner" /> <b>{run?.steps.at(-1)?.text ?? "Reading the request…"}</b> <span className="muted small">{run?.steps.length ?? 0} steps done · usually 30–90 seconds</span></div>
+                  <div className="working"><div className="spinner" /> <b>{run?.steps.at(-1)?.text ?? "Reading the request…"}</b> <span className="muted small">{run?.steps.length ?? 0} steps done · usually 20–60 seconds</span></div>
                   <div className="shimmer" style={{ marginTop: 16, width: "80%" }} />
                   <div className="shimmer" style={{ marginTop: 8, width: "55%" }} />
                 </div>

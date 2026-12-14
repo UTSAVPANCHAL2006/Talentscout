@@ -42,7 +42,7 @@ export default function RequestForm({ busy, userId, rememberedCurrency, onSubmit
 
   return (
     <>
-      <form className="card composer" onSubmit={submit}>
+      <form className="composer" onSubmit={submit}>
         <input
           className="composer-input"
           aria-label="Hiring request"
@@ -78,17 +78,21 @@ export default function RequestForm({ busy, userId, rememberedCurrency, onSubmit
               Review plan first
             </label>
           </div>
-          <button className="btn primary" type="submit" disabled={busy || !text.trim()}>
-            {busy ? "Scouting…" : "Scout market ↗"}
+          <button className="send" type="submit" disabled={busy || !text.trim()}
+                  aria-label={busy ? "Scouting" : "Scout market"} title="Scout market">
+            {busy ? <span className="spinner light" /> : (
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            )}
           </button>
         </div>
       </form>
       <div className="chips">
+        <span className="chips-label">Try</span>
         {EXAMPLES.map((ex) => (
           <button type="button" key={ex} className="chip" onClick={() => setText(ex)} disabled={busy}>{ex}</button>
         ))}
       </div>
-      <p className="coverage muted small">Live postings from Adzuna in 19 countries: {COUNTRIES}.</p>
+      <p className="coverage">Live postings from Adzuna in 19 countries: {COUNTRIES}.</p>
     </>
   );
 }

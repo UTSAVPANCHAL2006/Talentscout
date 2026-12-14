@@ -1,82 +1,116 @@
-// The sections under the request box on the start screen: what a brief contains,
-// why its numbers can be trusted, and what the project is built with.
-// Pure presentation - no data, no state.
+// The start screen under the request box. Every number here comes from the two real
+// sample runs in samples/ (copied by `npm run sync-samples`), never from hand-typed text:
+// each card shows a small piece of a real brief, with a caption saying what the agent did.
 
-const OUTPUTS = [
-  { k: "Demand", title: "How many jobs are open", body: "Relevant postings, fresh ads in the last 7 days and the employers hiring the most." },
-  { k: "Pay", title: "What the market pays", body: "Median and middle 50% per year, with disclosed pay kept apart from estimates. No band from fewer than 5 figures." },
-  { k: "Skills", title: "What employers ask for", body: "Top skills counted once per posting, with spellings like Postgres / PostgreSQL merged." },
-];
+import samples from "@/lib/samples.json";
+import type { MarketBrief } from "@/lib/api";
 
-const TRUST = [
-  { n: "01", title: "Asks before it guesses", body: "“Engineer, Texas”? The agent pauses and asks which engineer and which city, then resumes exactly where it stopped." },
-  { n: "02", title: "Every number is traceable", body: "An LLM checks every posting is really the role; Python computes the stats; any number not in the data is rejected." },
-  { n: "03", title: "Honest about thin data", body: "Confidence tags follow sample size. Too few postings? It broadens the search at most twice, then says so in the brief." },
-];
+export interface Sample { id: string; brief: MarketBrief; markdown: string }
 
-const STACK = ["LangGraph", "LangChain", "Gemini", "Adzuna API", "Pydantic", "FastAPI", "Next.js"];
+const ALL = samples as unknown as Sample[];
+const clear = ALL.find((s) => s.brief.run_notes.clarifications.length === 0) ?? ALL[0];
+const asked = ALL.find((s) => s.brief.run_notes.clarifications.length > 0) ?? ALL[ALL.length - 1];
 
-export default function Landing() {
+const money = (ccy: string, n: number) => `${ccy} ${Math.round(n).toLocaleString("en-US")}`;
+const OUTLOOK_CLASS = { Favourable: "good", Competitive: "warn", "Hard to fill": "bad" } as const;
+
+export default function Landing({ onOpen }: { onOpen: (s: Sample) => void }) {
+  const d = clear.brief.market_stats;                     // demand + skills: the clear request
+  const a = asked.brief;                                  // questions + pay: the ambiguous one
+  const band = a.recommendations.salary_band;
+  const sal = clear.brief.market_stats.salary;
+
   return (
     <div className="landing">
-      <section>
-        <div className="section-head">
-          <span className="eyebrow">What you get</span>
-          <h2>A brief a CSM can hand to a client</h2>
-        </div>
-        <div className="bento">
-          {OUTPUTS.map((o, i) => (
-            <div key={o.k} className={`tile feature ${i === 0 ? "span2" : ""}`}>
-              <span className="tag">{o.k}</span>
-              <div className="feature-title">{o.title}</div>
-              <div className="small muted-2">{o.body}</div>
-              {i === 0 && <MiniBars />}
-            </div>
-          ))}
-          <div className="tile dark span4 outlook-demo">
-            <div>
-              <div className="k">Hiring outlook</div>
-              <div className="feature-title light">One clear call, with the reason behind it</div>
-            </div>
-            <div className="row">
-              <span className="outlook-pill good">Favourable</span>
-              <span className="outlook-pill warn">Competitive</span>
-              <span className="outlook-pill bad">Hard to fill</span>
+      <div className="section-head">
+        <h2>Inside a brief</h2>
+        <span className="muted small">Pieces of two real runs, saved in the repo</span>
+      </div>
+
+      <div className="bento">
+        <Feature title="Asks before it guesses"
+                 body="A vague request pauses the run with targeted questions; your answers resume it from the same point.">
+          <div className="frag">
+            <span className="pause-tag">Paused · needs detail</span>
+            {a.run_notes.clarifications.map((c) => (
+              <div key={c.question} className="frag-qa">
+                <div className="q">{c.question}</div>
+                <span className="answer">{c.answer}</span>
+              </div>
+            ))}
+          </div>
+        </Feature>
+
+        <Feature title="Demand from live ads"
+                 body="Each posting is classified against a role rubric; only real matches are counted.">
+          <div className="frag">
+            <div className="frag-stat"><b>{d.relevant_postings}</b><span>relevant {clear.brief.role} ads · {clear.brief.location}</span></div>
+            <div className="frag-sub">{d.recency.posted_last_7_days} posted in the last 7 days · {d.filtered_as_irrelevant} filtered out</div>
+            {d.top_employers.slice(0, 3).map((e) => (
+              <div key={e.name} className="frag-row"><span>{e.name}</span><span className="num">{e.postings}</span></div>
+            ))}
+          </div>
+        </Feature>
+
+        <Feature title="Pay it can defend"
+                 body="A band only from 5+ disclosed figures. Too few? It says so instead of guessing.">
+          <div className="frag">
+            {band && (
+              <>
+                <div className="frag-stat"><b className="band-text">{money(band.currency, band.low)} – {Math.round(band.high).toLocaleString("en-US")}</b></div>
+                <div className="frag-sub">{a.role} · {a.location} · {band.basis}</div>
+              </>
+            )}
+            <div className="frag-note">
+              {clear.brief.location}: only {sal.disclosed_count} of {d.relevant_postings} ads disclose pay → no band
             </div>
           </div>
-        </div>
-      </section>
+        </Feature>
 
-      <section>
-        <div className="section-head">
-          <span className="eyebrow">Built to be trusted</span>
-          <h2>Evidence first, prose second</h2>
-        </div>
-        <div className="trust">
-          {TRUST.map((t) => (
-            <div key={t.n} className="tile">
-              <div className="k mono">{t.n}</div>
-              <div className="feature-title">{t.title}</div>
-              <div className="small muted-2">{t.body}</div>
+        <Feature title="Skills employers name"
+                 body="Counted once per posting, spellings merged (Postgres = PostgreSQL).">
+          <div className="frag">
+            <div className="frag-chips">
+              {d.top_skills.slice(0, 5).map((s) => (
+                <span key={s.skill} className="skill">{s.skill}<i>{s.postings}</i></span>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+            <div className="frag-sub">of {d.postings_listing_skills} {clear.brief.role} ads that list skills</div>
+          </div>
+        </Feature>
+      </div>
 
-      <section className="stack">
-        <span className="muted small">Built with</span>
-        <div className="chips">{STACK.map((s) => <span key={s} className="chip quiet">{s}</span>)}</div>
-      </section>
+      <div className="section-head">
+        <h2>Sample briefs</h2>
+        <span className="muted small">Open one to see the full output</span>
+      </div>
+      <div className="samples">
+        {ALL.map((s) => {
+          const st = s.brief.market_stats;
+          const band = s.brief.recommendations.salary_band;  // only exists with 5+ pay figures
+          return (
+            <button key={s.id} className="sample" onClick={() => onOpen(s)}>
+              <span className={`odot ${OUTLOOK_CLASS[s.brief.hiring_outlook.rating]}`} />
+              <span className="sample-title">{s.brief.role} · {s.brief.location.split(" (")[0]}</span>
+              <span className="sample-meta">
+                {st.relevant_postings} relevant · {band ? `pay ${money(band.currency, band.low)} – ${Math.round(band.high).toLocaleString("en-US")}` : "too few pay figures for a band"}
+                {s.brief.run_notes.clarifications.length > 0 && ` · ${s.brief.run_notes.clarifications.length} questions asked`}
+              </span>
+              <span className="sample-open">Open →</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-// A tiny decorative chart for the "Demand" tile.
-function MiniBars() {
-  const heights = [30, 48, 38, 62, 55, 78, 70, 92];
+function Feature({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
-    <div className="mini-bars" aria-hidden>
-      {heights.map((h, i) => <div key={i} style={{ height: `${h}%` }} />)}
+    <div className="feature">
+      <div className="feature-art">{children}</div>
+      <div className="feature-title">{title}</div>
+      <div className="feature-body">{body}</div>
     </div>
   );
 }
