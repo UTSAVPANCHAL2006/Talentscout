@@ -208,7 +208,6 @@ button { font: inherit; color: inherit; }
 }
 .chip:hover:not(:disabled) { background: var(--canvas); color: var(--ink); }
 .chip.static { cursor: default; background: var(--blue-soft); border-color: transparent; color: var(--blue-2); margin: 0 6px 6px 0; display: inline-block; }
-.chip.quiet { background: transparent; cursor: default; }
 .coverage { text-align: center; max-width: 620px; margin: -6px auto 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
 
 /* ---------------------------------------------------------------- forms */
@@ -366,26 +365,12 @@ button { font: inherit; color: inherit; }
 .warn-block ul { color: var(--amber); }
 @media (max-width: 600px) { .fact { grid-template-columns: 1fr; gap: 2px; } }
 
-/* ---------------------------------------------------------------- shared tiles (how-it-works, landing) */
-.bento { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.bento .span2 { grid-column: span 2; }
-.bento .span4 { grid-column: span 4; }
-@media (max-width: 900px) { .bento { grid-template-columns: 1fr 1fr; } .bento .span4 { grid-column: span 2; } }
-@media (max-width: 560px) { .bento { grid-template-columns: 1fr; } .bento .span2, .bento .span4 { grid-column: span 1; } }
-.tile { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; }
-.tile .k { font-size: 12px; color: var(--muted); }
-.tile.dark { background: #111113; color: #f4f4f5; border-color: #111113; position: relative; overflow: hidden; }
-.tile.dark::after {
-  content: ""; position: absolute; width: 360px; height: 360px; right: -140px; top: -200px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(47, 107, 255, 0.45), transparent 65%); pointer-events: none;
-}
-.tile.dark > * { position: relative; z-index: 1; }
-.tile.dark .k { color: #a1a1aa; }
-.tile.dark .summary { font-size: 16px; line-height: 1.6; color: #e4e4e7; margin: 10px 0 16px; max-width: 720px; }
+/* ---------------------------------------------------------------- bento grid (landing) */
+.bento { display: grid; gap: 12px; }
 
 /* On small screens the sidebar collapses to just the brand. */
 @media (max-width: 900px) {
-  .sidebar .side-title, .sidebar .pipeline, .sidebar .recent, .sidebar .side-card, .sidebar .side-foot { display: none; }
+  .sidebar .side-title, .sidebar .progress, .sidebar .pipeline, .sidebar .recent { display: none; }
   .sidebar .tagline { margin-bottom: 0; }
 }
 
@@ -445,17 +430,6 @@ button { font: inherit; color: inherit; }
 .sample-title { font-weight: 500; }
 .sample-meta { grid-column: 2; font-size: 12.5px; color: var(--muted); }
 .sample-open { grid-row: 1 / span 2; grid-column: 3; font-size: 13px; color: var(--blue); }
-
-/* ---------------------------------------------------------------- how-it-works extras */
-.tag { align-self: flex-start; font-size: 11.5px; font-weight: 500; color: var(--blue-2); background: var(--blue-soft); border-radius: 999px; padding: 2px 10px; margin-bottom: 4px; }
-.feature-title.light { color: #f4f4f5; font-size: 18px; margin-top: 4px; }
-.mini-bars { display: flex; align-items: flex-end; gap: 6px; height: 56px; margin-top: auto; padding-top: 12px; }
-.mini-bars div { flex: 1; border-radius: 6px 6px 2px 2px; background: var(--blue); opacity: 0.85; }
-.outlook-demo { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 22px; }
-.trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.trust .tile { display: grid; gap: 6px; }
-@media (max-width: 900px) { .trust { grid-template-columns: 1fr; } }
-.stack { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 24px; }
 
 /* relevance rubric shown in the plan review pause */
 .rubric { border: 1px dashed var(--line-2); border-radius: 12px; padding: 10px 12px; margin: 4px 0 14px;

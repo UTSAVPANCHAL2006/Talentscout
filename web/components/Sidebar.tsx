@@ -8,7 +8,7 @@ import Icon, { type IconName } from "./Icon";
 
 // The graph's nodes, in the order a run usually visits them.
 // `hitl` marks the two places where the graph can pause for the user.
-export const PIPELINE: { node: string; label: string; icon: IconName; hitl?: boolean }[] = [
+const PIPELINE: { node: string; label: string; icon: IconName; hitl?: boolean }[] = [
   { node: "intake", label: "Read request", icon: "text" },
   { node: "clarify", label: "Clarify", icon: "chat", hitl: true },
   { node: "plan_search", label: "Plan search", icon: "map" },

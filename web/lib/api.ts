@@ -2,7 +2,7 @@
 // By default they go to /api/* on this same site, and next.config.ts forwards them to the
 // backend (no CORS issues). NEXT_PUBLIC_API_URL can point at a backend on another origin.
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 // ---------- Types: these mirror the Pydantic models in scout/schemas.py ----------
 

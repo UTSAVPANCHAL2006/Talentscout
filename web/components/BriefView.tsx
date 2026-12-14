@@ -93,7 +93,7 @@ export default function BriefView({ brief, markdown }: { brief: MarketBrief; mar
       </section>
 
       {/* ---- recommendation: pay, title, skills */}
-      <section className="card rec">
+      <section className="card">
         <div className="card-head"><h3>Recommendation</h3><span className="muted small">for the job description</span></div>
         <div className="rec-grid">
           <div className="rec-pay">
@@ -175,7 +175,7 @@ export default function BriefView({ brief, markdown }: { brief: MarketBrief; mar
       </div>
 
       {/* ---- run notes: what the agent asked, searched and assumed */}
-      <section className="card notes">
+      <section className="card">
         <div className="card-head"><h3>How this brief was made</h3></div>
         <dl className="facts">
           {notes.clarifications.map((c, i) => (

@@ -5,7 +5,7 @@
 import samples from "@/lib/samples.json";
 import type { MarketBrief } from "@/lib/api";
 
-export interface Sample { id: string; brief: MarketBrief; markdown: string }
+interface Sample { id: string; brief: MarketBrief; markdown: string }
 
 const ALL = samples as unknown as Sample[];
 const clear = ALL.find((s) => s.brief.run_notes.clarifications.length === 0) ?? ALL[0];

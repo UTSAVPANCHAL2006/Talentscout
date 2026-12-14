@@ -59,7 +59,7 @@ export default function HowItWorks() {
       </div>
 
       {/* ---- the graph, drawn like the assessment's reference flow */}
-      <div className="card flow-card reveal">
+      <div className="card reveal">
         <div className="card-head"><h3>The graph</h3><span className="muted small">scout/graph.py</span></div>
         <div className="legend">
           <span><i className="lg node" />Node</span><span><i className="lg decision" />Decision (conditional edge)</span>
