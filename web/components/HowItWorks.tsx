@@ -1,133 +1,161 @@
-// Static explainer tab: the graph, where each assessment requirement lives in the code,
-// how edge cases are handled, and how it was tested. Every claim here matches the code
-// (scout/graph.py, scout/nodes/*, scout/config.py) and the eval reports in evals/.
+// "How it works" tab: one real run, step by step, in plain language. Every visual is built
+// from the two saved sample runs (lib/samples.ts), so nothing here is invented.
 
 import Icon, { type IconName } from "./Icon";
+import { CountUp, Reveal } from "./Motion";
+import { asked, clear, fmt, money } from "@/lib/samples";
 
-type Kind = "node" | "decision" | "pause" | "output";
-const FLOW: { label: string; desc: string; kind: Kind; branch?: string }[] = [
-  { label: "intake", desc: "An LLM reads the request into typed state: role, location, country, seniority, work mode, currency.", kind: "node" },
-  { label: "Request clear?", desc: "Conditional edge route_after_intake.", kind: "decision",
-    branch: "No → clarify pauses with interrupt() and 1–3 questions. Your answers resume the same thread and go back to intake, which can ask once more if an answer was vague." },
-  { label: "plan_search", desc: "Title variants, location, date window, target count, and a relevance rubric.", kind: "node" },
-  { label: "review_plan", desc: "Optional second pause: approve or edit the plan before anything is fetched.", kind: "pause" },
-  { label: "fetch_postings", desc: "The model calls the search_jobs tool (Adzuna) and decides titles and paging; duplicates are removed.", kind: "node" },
-  { label: "analyse_batch × N", desc: "Send API: batches of 20 postings classified in parallel against the rubric, with skills and stated pay.", kind: "node" },
-  { label: "Enough postings?", desc: "Conditional edge route_after_coverage, counted on postings judged relevant.", kind: "decision",
-    branch: "Too few → broaden_search and fetch again: retry 1 widens the date window and adds a 50 km radius, retry 2 searches the whole country. At most twice, then it continues and says so in the brief." },
-  { label: "normalise_skills → aggregate", desc: "One LLM call merges skill spellings; Python computes every count, share and pay figure.", kind: "node" },
-  { label: "write_brief", desc: "Pydantic structured output; code caps confidence by sample size and rejects numbers not in the stats.", kind: "node" },
-  { label: "Market brief", desc: "JSON + Markdown: summary, insights, recommendations, hiring outlook, run notes.", kind: "output" },
-];
-
-const REQUIREMENTS: { tier: string; items: [string, string, string][] }[] = [
-  { tier: "Must have", items: [
-    ["StateGraph with typed state", "11 nodes over a TypedDict state", "scout/graph.py · scout/state.py"],
-    ["Pause with interrupt()", "Clarify questions, resumed with Command(resume=…)", "scout/nodes/request.py"],
-    ["Checkpointer", "MemorySaver: a paused run resumes on its thread", "scout/graph.py"],
-    ["Two routing decisions", "Clarify or skip; enough postings or broaden", "add_conditional_edges"],
-    ["Tool calling", "search_jobs is a @tool bound to the model", "scout/tools.py · scout/llm.py"],
-    ["Structured output", "Every LLM step returns a Pydantic model", "scout/schemas.py"],
-  ] },
-  { tier: "Good to have", items: [
-    ["Web UI that handles the pause", "This app: questions and plan review in the page", "web/"],
-    ["Second pause", "Approve or edit the search plan", "scout/nodes/planning.py"],
-    ["Parallel batches with Send", "One analyse_batch per 20 postings", "scout/nodes/search.py"],
-    ["Retries and fallback model", "Malformed output retried; fallback chain on errors or quota", "scout/llm.py"],
-  ] },
-  { tier: "Stretch", items: [
-    ["Long-term memory", "A LangGraph Store remembers your currency across runs", "scout/memory.py"],
-  ] },
-];
-
-const EDGES: [IconName, string, string][] = [
-  ["layers", "More than 200 postings", "Split into batches of 20 and classified in parallel, then merged in code. Only new postings are classified after a broaden."],
-  ["gauge", "Niche roles, small places", "Broadens at most twice, then writes the brief from what it has, with confidence capped by sample size and a warning."],
-  ["chat", "Vague request or answer", "Asks 1–3 targeted questions, once more if the answer is vague, then records its assumptions. Nonsense input stops honestly."],
-  ["coin", "Messy or missing pay", "Hourly, daily and monthly pay converted to one annual figure in one currency. A band needs 5+ employer figures, otherwise it says so."],
-  ["expand", "Rate limits and errors", "Adzuna calls are spaced and retried with backoff on 429/5xx/timeouts. LLM calls are rate-limited, time out at 30 s and fall back to other models."],
-];
+const LABEL = { exact: "The job", synonym: "Same job, other name", adjacent: "Nearby role", different: "Something else" } as const;
 
 export default function HowItWorks() {
+  const qa = asked.brief.run_notes.clarifications;
+  const plan = asked.brief.run_notes.search_plan;
+  const notes = asked.brief.run_notes;
+  const band = asked.brief.recommendations.salary_band;
+  const s = asked.brief.market_stats;
+
   return (
     <section className="how">
-      <div className="hero reveal">
-        <span className="eyebrow-pill"><b>LangGraph</b> Explicit graph · two pauses · tool calling</span>
-        <h1>How the agent works</h1>
-        <p>The LLM makes the judgement calls: what you meant, which postings are really this role, what the numbers say.
-          Python does the counting, so every figure in a brief traces back to real postings.</p>
+      <div className="hero">
+        <span className="eyebrow-pill"><b>How it works</b> One request, five steps</span>
+        <h1>From one line to a brief<br />you can defend.</h1>
+        <p>You type a role and a place. The agent works out what you mean, reads live job ads, checks each one really
+          is the job, and only then counts. Here is a real run, step by step.</p>
       </div>
 
-      {/* ---- the graph, drawn like the assessment's reference flow */}
-      <div className="card reveal">
-        <div className="card-head"><h3>The graph</h3><span className="muted small">scout/graph.py</span></div>
-        <div className="legend">
-          <span><i className="lg node" />Node</span><span><i className="lg decision" />Decision (conditional edge)</span>
-          <span><i className="lg pause" />Pause for you</span><span><i className="lg output" />Output</span>
-        </div>
-        <ol className="flow">
-          {FLOW.map((f) => (
-            <li key={f.label} className={`flow-row ${f.kind}`}>
-              <div className="flow-main">
-                <span className="flow-marker" />
-                <div>
-                  <div className="flow-label">{f.kind === "node" || f.kind === "pause" ? <code>{f.label}</code> : f.label}</div>
-                  <div className="flow-desc">{f.desc}</div>
-                </div>
-              </div>
-              {f.branch && <div className="flow-branch"><Icon name="arrow" size={13} />{f.branch}</div>}
-            </li>
-          ))}
-        </ol>
-      </div>
+      <div className="steps-list">
+        <Step n={1} title="It understands what you asked"
+              body="Your words become a role, a place and a country, plus any details you gave: seniority, remote or on-site, currency. A currency you picked before is remembered.">
+          <div className="frag">
+            <div className="parse-in">“Engineer, Texas”</div>
+            <div className="parse-rows">
+              <div><span>Role</span><b>Engineer</b><em>which kind?</em></div>
+              <div><span>Place</span><b>Texas</b><em>state or city?</em></div>
+              <div><span>Country</span><b>United States</b></div>
+              <div><span>Currency</span><b>USD</b></div>
+            </div>
+          </div>
+        </Step>
 
-      {/* ---- tested */}
-      <div className="stats reveal">
-        <Stat v="98%" k="Relevance accuracy" s="on 49 hand-labelled real postings" />
-        <Stat v="24" k="End-to-end requests pass" s="12 of them held out while building" />
-        <Stat v="15" k="Countries" s="and 13 currencies in those runs" />
-        <Stat v="31" k="Offline tests" s="graph, pauses, failures; no keys needed" />
-      </div>
-
-      {/* ---- requirement map */}
-      <div className="card reveal">
-        <div className="card-head"><h3>Built to the assessment</h3><span className="muted small">requirement → where it lives</span></div>
-        {REQUIREMENTS.map((g) => (
-          <div key={g.tier} className="req-group">
-            <span className={`tier ${g.tier.split(" ").join("-").toLowerCase()}`}>{g.tier}</span>
-            {g.items.map(([req, how, where]) => (
-              <div key={req} className="req-row">
-                <span className="req-check"><Icon name="check" size={11} /></span>
-                <span className="req-name">{req}</span>
-                <span className="req-how">{how}</span>
-                <code className="req-where">{where}</code>
+        <Step n={2} title="It asks when it isn't sure" flip
+              body="“Engineer” could be software or civil; “Texas” could be the state or one city. Instead of guessing, it pauses with up to three questions and carries on from the same point once you answer. You can also review its search plan before anything is fetched.">
+          <div className="frag">
+            <span className="pause-tag">Waiting for you</span>
+            {qa.map((c, i) => (
+              <div key={c.question} className="frag-qa">
+                <div className="q">{c.question}</div>
+                <span className="answer pop" style={{ "--d": `${500 + i * 350}ms` } as React.CSSProperties}>{c.answer}</span>
               </div>
             ))}
           </div>
-        ))}
+        </Step>
+
+        <Step n={3} title="It searches live job ads"
+              body="It drafts a plan (job titles to try, where, how recent) and then decides for itself which searches to run and how deep to go. Duplicates are removed. If too few ads turn out to be the real job, it widens the search, at most twice, and tells you.">
+          <div className="frag">
+            <div className="k">Plan · {plan.location ?? "whole country"} · last {plan.max_days_old} days</div>
+            <div className="frag-chips">
+              {plan.title_variants.map((t, i) => <span key={t} className="skill stagger" style={{ "--d": `${i * 120}ms` } as React.CSSProperties}>{t}</span>)}
+            </div>
+            <div className="frag-row"><span>Searches run</span><span className="num">{notes.tool_calls}</span></div>
+            <div className="frag-row"><span>Ads read</span><span className="num">{fmt(notes.postings_fetched)}</span></div>
+            <div className="frag-row"><span>Really the job</span><span className="num">{fmt(notes.relevant_postings)}</span></div>
+          </div>
+        </Step>
+
+        <Step n={4} title="It checks every ad is really the job" flip
+              body="A title search pulls in look-alikes: a “Data Analyst” ad can turn out to be procurement work. So each ad is read and labelled, and only the job itself and its other names are counted. Big searches are split into batches that are read at the same time.">
+          <div className="frag verdicts">
+            {clear.verdicts.map((v, i) => (
+              <div key={v.title} className="verdict-row stagger" style={{ "--d": `${i * 140}ms` } as React.CSSProperties}>
+                <div className="vr-top">
+                  <span className="vr-title">{v.title}</span>
+                  <span className={`vr-tag ${v.match}`}>{LABEL[v.match]}</span>
+                </div>
+                <div className="vr-reason">{v.reason}</div>
+              </div>
+            ))}
+            <div className="frag-sub">Real labels from the Data Analyst, Bangalore run</div>
+          </div>
+        </Step>
+
+        <Step n={5} title="It counts first, then writes"
+              body="Every number comes from code, not from the model: demand, pay range, skills, top employers. The model writes the summary and the hiring outlook, and any number it uses must match the counts. Each insight says how many ads back it.">
+          <div className="frag">
+            {band && <>
+              <div className="k">Pay band · {asked.brief.role}, {asked.brief.location}</div>
+              <div className="frag-stat"><b className="band-text">{money(band.currency, band.low)} – {fmt(band.high)}</b></div>
+              <div className="frag-sub">{band.basis}</div>
+            </>}
+            <div className="frag-row"><span>Relevant ads</span><span className="num">{fmt(s.relevant_postings)}</span></div>
+            <div className="frag-row"><span>Posted in the last 7 days</span><span className="num">{s.recency.posted_last_7_days}</span></div>
+            <div className="frag-row"><span>Hiring outlook</span><span className="num">{asked.brief.hiring_outlook.rating}</span></div>
+          </div>
+        </Step>
       </div>
 
-      {/* ---- edge cases */}
-      <div className="section-head reveal"><h2>Edge cases it handles</h2><span className="muted small">without crashing or guessing</span></div>
-      <div className="edges reveal">
-        {EDGES.map(([icon, title, body]) => (
-          <div key={title} className="edge">
+      <Reveal className="section-head"><h2>It won't make things up</h2><span className="muted small">what happens when the data is thin or a service fails</span></Reveal>
+      <div className="edges">
+        {EDGES.map(([icon, title, body], i) => (
+          <Reveal key={title} className="edge" delay={i * 70}>
             <span className="ins-icon"><Icon name={icon} size={15} /></span>
             <div className="edge-title">{title}</div>
             <div className="edge-body">{body}</div>
-          </div>
+          </Reveal>
         ))}
-        <div className="edge dark">
-          <div className="k">Memory</div>
-          <div className="edge-body">A MemorySaver checkpointer keeps each paused run resumable on its thread. A LangGraph Store
-            (SQLite) remembers the currency you chose, across runs.</div>
-        </div>
       </div>
+
+      <Reveal className="stats">
+        <Stat v={<CountUp to={98} suffix="%" />} k="Right on hand-checked ads" s="49 real postings labelled by hand" />
+        <Stat v={<CountUp to={24} />} k="Real requests tested" s="end to end, 12 of them unseen while building" />
+        <Stat v={<CountUp to={15} />} k="Countries tested" s="in 13 currencies" />
+        <Stat v={<CountUp to={31} />} k="Automated tests" s="run without any keys" />
+      </Reveal>
+
+      <Reveal className="hood">
+        <div>
+          <div className="k">Under the hood</div>
+          <h3>Built as an explicit LangGraph agent</h3>
+          <p>Each step above is a node in one graph. Two decisions route it: is the request clear, and are there enough
+            real postings. The run can pause for you and resume exactly where it stopped.</p>
+        </div>
+        <div className="hood-chips">
+          {HOOD.map((h, i) => <span key={h} className="stagger" style={{ "--d": `${i * 60}ms` } as React.CSSProperties}>{h}</span>)}
+        </div>
+      </Reveal>
     </section>
   );
 }
 
-function Stat({ v, k, s }: { v: string; k: string; s: string }) {
+const EDGES: [IconName, string, string][] = [
+  ["coin", "Too little pay data", "A pay band needs at least five employer figures. With fewer, the brief says so instead of guessing."],
+  ["gauge", "Very few ads", "It widens the search twice at most, then writes what it can, with lower confidence and a clear warning."],
+  ["chat", "A vague answer", "It asks once more. If it still can't tell, it writes down the assumption it made."],
+  ["layers", "Hundreds of ads", "They are split into batches and read at the same time, so big markets stay quick."],
+  ["expand", "A service fails", "Job search retries when rate-limited. If an AI model is busy or out of quota, another one takes over."],
+  ["info", "Nonsense or unsupported place", "It asks first. If there is still no real role, or no place the job source covers, it stops and says so rather than inventing one."],
+];
+
+const HOOD = [
+  "LangGraph state graph", "Pause and resume (interrupt)", "Model-driven tool calls", "Typed outputs with Pydantic",
+  "Parallel batches (Send)", "Fallback models", "Memory across runs",
+];
+
+function Step({ n, title, body, flip, children }:
+  { n: number; title: string; body: string; flip?: boolean; children: React.ReactNode }) {
+  return (
+    <Reveal className={`step ${flip ? "flip" : ""}`}>
+      <div className="step-text">
+        <span className="step-n">{String(n).padStart(2, "0")}</span>
+        <h3>{title}</h3>
+        <p>{body}</p>
+      </div>
+      <div className="feature-art step-art">{children}</div>
+    </Reveal>
+  );
+}
+
+function Stat({ v, k, s }: { v: React.ReactNode; k: string; s: string }) {
   return (
     <div className="stat">
       <div className="stat-v">{v}</div>
