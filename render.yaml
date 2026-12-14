@@ -1,0 +1,32 @@
+# Render Blueprint for the Python backend (FastAPI + the LangGraph agent).
+# Render → New → Blueprint → pick this repo. It asks for the values marked sync: false.
+services:
+  - type: web
+    name: talentscout-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # One process on purpose: paused runs live in this process's MemorySaver.
+    startCommand: uvicorn scout.server:api --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health          # reads config only, makes no API calls
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.13
+      - key: LLM_PROVIDER
+        value: google_genai
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: FALLBACK_PROVIDER
+        value: google_genai
+      - key: FALLBACK_MODEL
+        value: gemini-3.5-flash,gemini-3-flash-preview
+      - key: LLM_RPM
+        value: "14"
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
+        sync: false
+      - key: FRONTEND_ORIGINS               # your Vercel URL, e.g. https://talentscout.vercel.app
+        sync: false

@@ -158,10 +158,15 @@ python -m evals.scenarios          # 12 real end-to-end requests -> evals/SCENAR
 
 The scenarios cover five countries and currencies, a market with more than 200 postings, vague and nonsense requests, an unsupported country, a niche role and a remote role. The latest report is committed in `evals/SCENARIO_REPORT.md`. A second, held-out set (`--file unseen.json`) uses 12 requests the agent was never tuned on, across 9 countries and 9 currencies. It includes blue-collar roles and non-English markets (Paris, São Paulo, Warsaw, Amsterdam, Mexico City), and all 12 pass (`evals/REPORT_unseen.md`).
 
-## Deploying (optional)
+## Deploying
 
-- **Backend → Render / Railway.** Start command `uvicorn scout.server:api --host 0.0.0.0 --port $PORT`. Set the `.env` values as environment variables, plus `FRONTEND_ORIGINS=https://<your-vercel-app>.vercel.app`.
-- **Frontend → Vercel.** Root directory `web`, and set `BACKEND_URL=https://<your-backend-url>`. The Next.js server proxies `/api/*` there, so the browser needs no CORS setup.
+The backend and the web UI deploy separately. The browser only talks to the web UI, which forwards `/api/*` to the backend, so no CORS setup is needed in the browser.
+
+**1. Backend on Render.** New → Blueprint → pick this repo. `render.yaml` sets the build and start commands, Python 3.12 and the health check. Render asks for `GOOGLE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` and `FRONTEND_ORIGINS` (your Vercel URL). Check `https://<your-render-app>.onrender.com/api/health`: it should show `"ok": true` and `"missing": []`.
+
+**2. Web UI on Vercel.** New Project → import this repo → set **Root Directory** to `web`. Add the environment variable `BACKEND_URL=https://<your-render-app>.onrender.com` (no trailing slash) before the first deploy. The proxy address is fixed at build time, so redeploy if you change it.
+
+**On Render's free plan**, the server sleeps after 15 minutes without traffic. The first request after that takes about a minute while it wakes. A restart also loses paused runs and the saved preferences, because both live on the instance. Open the health URL a minute before a demo.
 
 ## Project layout
 
@@ -197,6 +202,7 @@ web/                   Next.js UI
 samples/               two real runs
 docs/                  architecture and reliability design, demo script
 WRITEUP.md             one-page write-up
+render.yaml            backend deploy on Render (see Deploying)
 ```
 
 ## Known limitations
