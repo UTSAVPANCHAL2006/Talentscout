@@ -89,10 +89,9 @@ class PostingSignals(BaseModel):
     """The model's reading of ONE posting. Field order matters: the reason is written first,
     so the label follows from it (a cheap form of chain-of-thought)."""
 
-    id: str = Field(description="The posting id exactly as given.")
-    duties: str = Field(description="Max 12 words: the job's own duties from the snippet, or 'none stated' if the "
-                                    "snippet only describes the company or benefits.")
-    match_reason: str = Field(description="Max 15 words: what the job does, compared with the role definition.")
+    id: str = Field(description="The short posting id as given, e.g. 'p7'.")
+    evidence: str = Field(description="Max 12 words: this job's own duties (not the company intro), or "
+                                      "'title only' when the snippet states no duties.")
     match: Match = Field(description="exact = the target role; synonym = same work under another title; "
                                      "adjacent = related but different role; different = unrelated.")
     skills: list[str] = Field(
@@ -143,8 +142,8 @@ class BriefDraft(BaseModel):
     summary: str = Field(description="2-3 sentences on the market for this role and location.")
     insights: list[Insight] = Field(min_length=3, max_length=8)
     suggested_job_title: str
-    lead_skills: list[str] = Field(min_length=3, max_length=8,
-                                   description="Skills to lead the job description with, from the top skills list.")
+    lead_skills: list[str] = Field(max_length=8, description="3-5 skills to lead the job description with, "
+                                   "from the top skills list (fewer if the data has fewer).")
     salary_band_comment: str = Field(description="One line on how to use the salary band (or why there is none).")
     hiring_outlook: HiringOutlook
 

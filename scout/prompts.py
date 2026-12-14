@@ -40,6 +40,8 @@ Produce:
   "Data Analyst": "Data Analyst", "Analytics Analyst", "Reporting Analyst"). Do NOT add adjacent
   roles that merely share a word: for "Data Analyst" never add "Business Analyst", "Data
   Engineer" or "Data Scientist". Add a seniority word only if the request has a seniority.
+  In non-English markets include the local-language title employers write (France
+  "Cuisinier", Netherlands "Verpleegkundige", Brazil "Engenheiro de Dados") next to the English one.
 - location: the Adzuna 'where' value (a city, or a state for a state-wide search). For a
   whole-country or remote search it MUST be null - never the country name.
 - max_days_old: 30 by default; 60 for niche roles.
@@ -73,7 +75,7 @@ Rules:
 BATCH = """You classify job postings against a role rubric and extract facts from them.
 For EVERY posting id in the batch return exactly one entry, in the same order.
 
-Classification (fill duties, then match_reason, then match):
+Classification (write evidence first, then match):
 - Judge the WORK, using the title and the text together, against the role definition.
 - exact: the target role (any seniority unless the rubric names one).
 - synonym: the same work under a different title.
@@ -82,7 +84,7 @@ Classification (fill duties, then match_reason, then match):
 - different: unrelated job, or recruiter spam with no real role.
 - Many snippets open with a company introduction ("Our IT centre builds LIMS and ERP
   systems..."). That describes the EMPLOYER, not the job: ignore it.
-- If duties is "none stated", judge from the TITLE alone (a "Data Analyst" title with only a
+- If evidence is "title only", judge from the TITLE alone (a "Data Analyst" title with only a
   company intro is exact). Never mark a posting different just because the snippet is thin.
 - The text overrides the title only when it describes the duties of THIS job (e.g. title
   "Sr. Data Analyst" but the duties are procurement programmes -> different).

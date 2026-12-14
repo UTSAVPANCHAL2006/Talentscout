@@ -15,13 +15,19 @@ from ..state import BatchInput, ScoutState
 
 # ====================================================================== 5. classify (parallel)
 def _classify(postings: list[dict], rubric: str) -> dict[str, dict]:
-    """One LLM call for a list of postings; returns verdicts by id (only for ids we sent)."""
-    compact = [{"id": p["id"], "title": p["title"], "company": p["company"], "location": p["location"],
-                "text": p.get("description", "")[:700]} for p in postings]
+    """One LLM call for a list of postings; returns verdicts by real posting id.
+    The model sees short ids (p1, p2, ...) instead of Adzuna's long numeric ids: fewer output
+    tokens, and nothing long to copy wrongly. Code maps them back."""
+    short = {f"p{i}": p["id"] for i, p in enumerate(postings, 1)}
+    compact = [{"id": sid, "title": p["title"], "company": p["company"], "text": p.get("description", "")[:700]}
+               for sid, p in zip(short, postings)]
     msg = f"{rubric}\n\nPostings ({len(compact)}):\n{json.dumps(compact, ensure_ascii=False)}"
     result = structured_call(BatchAnalysis, [SystemMessage(prompts.BATCH), HumanMessage(msg)], fast=True)
-    wanted = {p["id"] for p in postings}
-    return {sig.id: sig.model_dump() for sig in result.postings if sig.id in wanted}
+    out: dict[str, dict] = {}
+    for sig in result.postings:
+        if sig.id.strip() in short:  # ignore ids we did not send
+            out[short[sig.id.strip()]] = {**sig.model_dump(), "id": short[sig.id.strip()]}
+    return out
 
 
 def analyse_batch(payload: BatchInput) -> dict:
@@ -49,7 +55,7 @@ def analyse_batch(payload: BatchInput) -> dict:
     missing = [p for p in postings if p["id"] not in verdicts]
     if missing and not errors:  # the model answered but skipped some ids
         attempt(missing, splits_left=0)
-    signals = [verdicts.get(p["id"]) or {"id": p["id"], "match": "unanalysed", "match_reason": "no model verdict",
+    signals = [verdicts.get(p["id"]) or {"id": p["id"], "match": "unanalysed", "evidence": "no model verdict",
                                          "skills": []} for p in postings]
     unanalysed = sum(1 for x in signals if x["match"] == "unanalysed")
     return {"batch_results": [{"batch_id": payload["batch_id"], "signals": signals,

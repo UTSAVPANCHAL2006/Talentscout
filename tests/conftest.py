@@ -7,7 +7,6 @@ API keys, network or cost. Real behaviour is checked with the sample runs instea
 from __future__ import annotations
 
 import json
-import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -43,7 +42,7 @@ class FakeModel:
         return RunnableLambda(run)
 
     def _RequestAssessment(self, t: str):
-        req = re.search(r"Hiring request: '([^']*)'", t).group(1)
+        req = t.split("Hiring request: '", 1)[1].split("'", 1)[0]
         if "asdfgh" in req:
             return RequestAssessment(role="", location="", location_scope="unknown", country_code=None,
                                      is_clear=False, role_known=False, location_known=False,
@@ -80,7 +79,7 @@ class FakeModel:
         rows = json.loads(t.split("\nPostings (", 1)[1].split("):\n", 1)[1])
         # scripted verdicts: the "- Chef" postings are another job; the snippet's tools are skills
         return BatchAnalysis(postings=[PostingSignals(
-            id=r["id"], duties="test", match="different" if "Chef" in r["title"] else "exact", match_reason="test",
+            id=r["id"], evidence="test", match="different" if "Chef" in r["title"] else "exact",
             skills=(["SQL", "Python", "MS Excel"] if "Python" in r["text"] else ["Tableau", "sql"]) + ["postgres"])
             for r in rows])
 
@@ -158,7 +157,7 @@ def fake_llm(monkeypatch):
     model = FakeModel()
     monkeypatch.setattr(llm, "get_llm", lambda: model)
     monkeypatch.setattr(llm, "get_fast_llm", lambda: model)
-    monkeypatch.setattr(llm, "get_fallback_llm", lambda: None)
+    monkeypatch.setattr(llm, "get_fallback_llms", lambda: ())
     return model
 
 

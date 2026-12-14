@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import uuid
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from typing import Any, Iterator
 
 from langgraph.types import Command
 
@@ -69,7 +69,7 @@ def save_run(out_dir: str | Path, state: dict, transcript: list[str]) -> Path:
              "created": p["created"], "salary_min": p["salary_min"], "salary_max": p["salary_max"],
              "salary_is_adzuna_estimate": p["salary_is_predicted"], "url": p["url"],
              "match": relevant.get(p["id"], {}).get("match"),
-             "match_reason": relevant.get(p["id"], {}).get("match_reason"),
+             "evidence": relevant.get(p["id"], {}).get("evidence"),
              "skills": relevant.get(p["id"], {}).get("skills")} for p in state.get("postings", [])]
     (out / "postings.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False))
     log = ["# Run log", "", f"Request: `{state['request_text']}`", ""] + transcript + [
@@ -102,4 +102,3 @@ def describe(node: str, update: dict) -> str:
     return label
 
 
-Printer = Callable[[str], None]
