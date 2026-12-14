@@ -3,7 +3,7 @@
 The PDF asks for 2–3 minutes that walk through the graph and the code and explain the key design decisions. Record with Loom (screen + camera bubble), share it as "anyone with the link".
 
 **Before recording**
-- Open the live site (https://web-virid-sigma-76.vercel.app) one minute early so the Render backend is awake, and start the run in step 2 *before* you hit record if you want no waiting on camera. A run takes 1–2 minutes on the Gemini free tier.
+- Open the live site (https://web-virid-sigma-76.vercel.app) two minutes early and run one brief, so the Render backend is awake and warm. A run takes about 1–2 minutes on the free tiers, so start the live run, then talk over the code while it works.
 - In the editor, open: `scout/agent/graph.py`, `scout/agent/state.py`, `scout/agent/nodes/request.py`, `scout/tools/search_jobs.py`, `scout/agent/nodes/classify.py`, `scout/agent/nodes/brief.py`, `scout/llm/client.py`.
 - Keep a second browser tab on `https://talentscout-api-ta2c.onrender.com/api/health`.
 
@@ -30,4 +30,4 @@ Point at the stats, the pay range, one insight's confidence tag, and the run not
 > "The LLM judges, code counts. Python computes the median, middle 50%, disclosure share in one currency and period, and skills once per posting with spellings merged. The writer only gets those numbers, and after it runs, code caps confidence by sample size — High needs 30 postings — drops made-up posting ids and rejects any number not in the stats. No band below five employer pay figures; it says so instead. The output is Pydantic, as JSON and Markdown."
 
 **2:35 – 3:00 · Robustness, honestly (`scout/llm/client.py`, then the health tab)**
-> "Failures are expected. Adzuna 429s and 5xx are retried with backoff. For the LLM: malformed output is fed back for a repair, a spent daily quota trips a circuit breaker to the fallback model, and a busy model is left after one failure. I measured this: on the free tier, eight parallel calls drew 503s and took 265 seconds; three took 83. The health endpoint shows the deployed commit and failed calls per model. What it gets wrong — skills from snippets only, an outlook from demand without supply data — is in the write-up. Thanks."
+> "Failures are expected, so I run two providers. Groq's gpt-oss-120b does the few reasoning calls in about a second each; Gemini Flash-Lite does the bulk classification, because Groq's free tier allows only 8,000 tokens a minute. Each is the other's fallback. Malformed output is fed back for a repair; a rate-limited or busy model is skipped and the next one answers; Adzuna errors are retried with backoff. I measured these choices: eight parallel Gemini calls drew 503s and took 265 seconds, three took 83. The health endpoint shows the live commit and failed calls per model. What it gets wrong — skills from snippets only, an outlook from demand without supply data — is in the write-up. Thanks."
