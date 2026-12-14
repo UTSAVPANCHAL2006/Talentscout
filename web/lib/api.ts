@@ -1,7 +1,8 @@
 // All calls from the browser to the Python backend (scout/server.py) live in this file.
-// The backend URL comes from .env.local -> NEXT_PUBLIC_API_URL (default: local FastAPI).
+// By default they go to /api/* on this same site, and next.config.ts forwards them to the
+// backend (no CORS issues). NEXT_PUBLIC_API_URL can point at a backend on another origin.
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 // ---------- Types: these mirror the Pydantic models in scout/schemas.py ----------
 
@@ -121,16 +122,27 @@ export interface StartRunInput {
 
 // ---------- HTTP helpers ----------
 
+// An error the UI can explain: `status` 0 = backend not reachable, 404 = run unknown, ...
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json" },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers: { "Content-Type": "application/json" } });
+  } catch {
+    throw new ApiError("Cannot reach the backend. Is it running? (uvicorn scout.server:api --port 8000)", 0);
+  }
   if (!res.ok) {
-    // FastAPI puts the error message in {"detail": "..."}
+    // FastAPI puts the error message in {"detail": "..."}; the proxy answers 500/502 when the backend is down
     const body = await res.json().catch(() => ({}));
-    const detail = typeof body.detail === "string" ? body.detail : `Request failed (${res.status})`;
-    throw new Error(detail);
+    const detail = typeof body.detail === "string" ? body.detail
+      : res.status >= 500 ? "The backend is not responding. Is it running on port 8000?"
+      : `Request failed (${res.status})`;
+    throw new ApiError(detail, res.status);
   }
   return res.json() as Promise<T>;
 }

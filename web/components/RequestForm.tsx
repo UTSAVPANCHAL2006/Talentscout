@@ -6,7 +6,13 @@
 import { useState } from "react";
 import type { StartRunInput } from "@/lib/api";
 
-const EXAMPLES = ["Data Analyst, Bangalore", "Engineer, Texas", "Registered Nurse, Manchester", "Rust Developer, Pune"];
+// Requests verified end to end on real data (evals/): clear, ambiguous (pauses), non-English market
+const EXAMPLES = ["Data Analyst, Bangalore", "Engineer, Texas", "Registered Nurse, London", "Chef, Paris"];
+// Every currency the agent can convert to (scout/analysis.py COUNTRY_CURRENCY / FX_PER_USD)
+const CURRENCIES = ["INR", "USD", "GBP", "EUR", "AUD", "CAD", "SGD", "NZD", "CHF", "PLN", "BRL", "MXN", "ZAR"];
+// Adzuna's 19 countries (scout/schemas.py SUPPORTED_COUNTRIES)
+const COUNTRIES = "India, US, UK, Canada, Australia, New Zealand, Singapore, South Africa, Germany, France, " +
+  "Netherlands, Belgium, Austria, Switzerland, Italy, Spain, Poland, Brazil, Mexico";
 
 interface Props {
   busy: boolean;
@@ -65,7 +71,7 @@ export default function RequestForm({ busy, userId, rememberedCurrency, onSubmit
             </select>
             <select className="select-pill" aria-label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)} disabled={busy}>
               <option value="">{rememberedCurrency ? `${rememberedCurrency} (remembered)` : "Local currency"}</option>
-              {["INR", "USD", "GBP", "EUR", "AUD", "CAD", "SGD"].map((c) => <option key={c} value={c}>{c}</option>)}
+              {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
             <label className="toggle">
               <input type="checkbox" checked={reviewPlan} onChange={(e) => setReviewPlan(e.target.checked)} disabled={busy} />
@@ -82,6 +88,7 @@ export default function RequestForm({ busy, userId, rememberedCurrency, onSubmit
           <button type="button" key={ex} className="chip" onClick={() => setText(ex)} disabled={busy}>{ex}</button>
         ))}
       </div>
+      <p className="coverage muted small">Live postings from Adzuna in 19 countries: {COUNTRIES}.</p>
     </>
   );
 }

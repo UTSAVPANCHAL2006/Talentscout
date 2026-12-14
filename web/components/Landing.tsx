@@ -4,14 +4,14 @@
 
 const OUTPUTS = [
   { k: "Demand", title: "How many jobs are open", body: "Relevant postings, fresh ads in the last 7 days and the employers hiring the most." },
-  { k: "Pay", title: "What the market pays", body: "Median and middle 50% per year, with disclosed pay kept apart from estimates." },
+  { k: "Pay", title: "What the market pays", body: "Median and middle 50% per year, with disclosed pay kept apart from estimates. No band from fewer than 5 figures." },
   { k: "Skills", title: "What employers ask for", body: "Top skills counted once per posting, with spellings like Postgres / PostgreSQL merged." },
 ];
 
 const TRUST = [
   { n: "01", title: "Asks before it guesses", body: "“Engineer, Texas”? The agent pauses and asks which engineer and which city, then resumes exactly where it stopped." },
   { n: "02", title: "Every number is traceable", body: "An LLM checks every posting is really the role; Python computes the stats; any number not in the data is rejected." },
-  { n: "03", title: "Honest about thin data", body: "Confidence tags follow sample size. Too few postings? It broadens the search twice, then says so in the brief." },
+  { n: "03", title: "Honest about thin data", body: "Confidence tags follow sample size. Too few postings? It broadens the search at most twice, then says so in the brief." },
 ];
 
 const STACK = ["LangGraph", "LangChain", "Gemini", "Adzuna API", "Pydantic", "FastAPI", "Next.js"];

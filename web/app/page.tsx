@@ -17,7 +17,7 @@ import PlanReview from "@/components/PlanReview";
 import RequestForm from "@/components/RequestForm";
 import Sidebar from "@/components/Sidebar";
 import {
-  answerQuestions, getHealth, getPreferences, getRun, reviewPlan, startRun,
+  ApiError, answerQuestions, getHealth, getPreferences, getRun, reviewPlan, startRun,
   type MarketBrief, type RunView, type SearchPlan, type StartRunInput,
 } from "@/lib/api";
 
@@ -37,9 +37,21 @@ export default function Home() {
   const userId = "default"; // one user is enough for this demo; long-term memory is keyed by it
 
   // On load: check the backend is up and read remembered preferences (LangGraph Store).
+  // If the backend is down, keep checking every 5 s, so starting it later just works.
   useEffect(() => {
-    getHealth().then(setHealth).catch(() => setBackendDown(true));
-    getPreferences(userId).then(setPrefs).catch(() => {});
+    let stop = false;
+    async function check() {
+      try {
+        setHealth(await getHealth());
+        setBackendDown(false);
+        getPreferences(userId).then(setPrefs).catch(() => {});
+      } catch {
+        setBackendDown(true);
+        if (!stop) setTimeout(check, 5000);
+      }
+    }
+    check();
+    return () => { stop = true; };
   }, []);
 
   // Wraps every API call: starts the work, then polls until the agent pauses or finishes.
@@ -65,7 +77,14 @@ export default function Home() {
         setShown(null);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      if (e instanceof ApiError && e.status === 404) {
+        // paused runs live in server memory (MemorySaver): a backend restart forgets them
+        setRun(null);
+        setError("This run is no longer on the server (the backend was restarted). Please start the brief again.");
+      } else {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+      if (e instanceof ApiError && (e.status === 0 || e.status >= 500)) setBackendDown(true);
     } finally {
       setBusy(false);
     }
