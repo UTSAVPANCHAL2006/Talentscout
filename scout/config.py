@@ -37,7 +37,9 @@ class Settings:
     max_search_retries: int = 2          # broaden at most twice (assessment rule)
     max_tool_calls_per_round: int = 8    # cap on the fetch agent's tool calls in one round
     batch_size: int = field(default_factory=lambda: _int("BATCH_SIZE", 20))
-    max_parallel_llm_calls: int = field(default_factory=lambda: _int("MAX_PARALLEL", 8))
+    # 3, measured: on the Gemini free tier 8 calls at once drew 503s/504s that each cost up to 20 s
+    # (Software Engineer, Austin: 265 s at 8, 83 s at 3, with 43 vs 8 failed calls).
+    max_parallel_llm_calls: int = field(default_factory=lambda: _int("MAX_PARALLEL", 3))
     max_postings_analysed: int = field(default_factory=lambda: _int("MAX_POSTINGS", 600))
 
     # Long-term memory

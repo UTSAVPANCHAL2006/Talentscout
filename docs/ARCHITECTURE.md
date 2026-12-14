@@ -79,7 +79,7 @@ Key design decisions:
 | Writer invents or inflates numbers | Numbers it may use are given ready-formatted; post-checks clamp sample sizes, cap confidence, drop unknown evidence ids and lead skills; a numeric grounding check rejects text with numbers not in the stats | `write_brief` |
 | Writer model down | Rule-based brief from the same stats, marked as such | `_fallback_draft` |
 | Rate limits from parallel batches | Concurrency cap on the fan-out, plus a client-side limiter per model (`LLM_RPM`, default 14/min) so the provider's limit is never hit | `runner` (`max_concurrency`), `llm._build` |
-| LLM 503 / 504 / stuck call | 30 s timeout per call, no hidden SDK retry; our loop retries once, then the fallback model answers | `llm._build`, `llm.structured_call` |
+| LLM 503 / 504 / stuck call | 20 s timeout per call, no hidden SDK retry. A busy model is left after one failure and skipped by every caller for 20 s, so parallel batches go straight to the fallback; if every model was only busy, one more round after 2 s | `llm._build`, `llm.structured_call` |
 | LLM 429 | Reads the provider's "retry in Ns": a per-minute limit means wait and retry the same model; a daily quota means the model is skipped until it resets (circuit breaker) and the fallback answers | `llm.structured_call` |
 | One model's daily quota spent | `FALLBACK_MODEL` is an ordered chain; spent models are skipped until their reset time | `llm.get_fallback_llms` |
 | Model claims the user chose a currency | Saved as a preference only if the user's own words name it (code, symbol or name) | `analysis.currency_mentioned` |
@@ -100,11 +100,12 @@ Key design decisions:
   depending on how many postings are found. The classifier was measured on this model.
   Gemini 3.5 Flash and Gemini 3 Flash are the fallback chain.
 * Posting volume is capped by `MAX_POSTINGS` (600). Postings are classified in batches of 20
-  (`BATCH_SIZE`), up to 8 at once (`MAX_PARALLEL`): 250 postings means 13 calls in parallel.
+  (`BATCH_SIZE`), 3 at once (`MAX_PARALLEL`). Measured on the Gemini free tier: 8 at once drew
+  503s and 504s (Software Engineer, Austin: 265 s, 43 failed calls); 3 at once took 83 s with 8.
   The search tool's calls also run in parallel, spaced 0.4 s apart for Adzuna.
-* A brief usually takes 20 to 60 seconds (Data Analyst, Bangalore: 54 s before the speed work,
-  23 s after). Gemini "high demand" 503s and 504s add time; each call times out at 30 s and
-  the retry loop then retries or moves to the fallback model.
+* A brief usually takes 20 to 60 seconds; a big market (200+ postings) takes 1 to 2 minutes.
+  Gemini "high demand" 503s and 504s add time; each call times out at 20 s and a busy model is
+  left for the fallback at once.
 
 ## 6. How we know it works
 

@@ -45,3 +45,52 @@ def test_exhausted_models_fall_through_the_chain(monkeypatch):
 def test_retry_after_is_read_from_the_provider_message():
     assert llm._retry_after_s(RuntimeError(DAILY)) == 3 * 3600 + 10 * 60 + 5
     assert llm._retry_after_s(RuntimeError("Please retry in 29.8s.")) == 29.8
+
+
+BUSY = "503 UNAVAILABLE: This model is currently experiencing high demand."
+
+
+def _chain(monkeypatch, main, *fallbacks):
+    monkeypatch.setattr(llm, "get_llm", lambda: main)
+    monkeypatch.setattr(llm, "get_fast_llm", lambda: main)
+    monkeypatch.setattr(llm, "get_fallback_llms", lambda: fallbacks)
+    monkeypatch.setattr(llm, "_down_until", {})
+    monkeypatch.setattr(llm.time, "sleep", lambda _s: None)
+
+
+def test_overloaded_model_is_left_after_one_failure_and_skipped_briefly(monkeypatch):
+    main, second = Scripted(BUSY), Scripted()
+    _chain(monkeypatch, main, second)
+    assert llm.structured_call(Answer, []).text == "ok"
+    assert (main.calls, second.calls) == (1, 1)  # no second wait on a busy model
+    llm.structured_call(Answer, [])               # parallel/next calls go straight to the fallback
+    assert (main.calls, second.calls) == (1, 2)
+
+
+def test_overloaded_model_is_retried_when_it_is_the_only_one(monkeypatch):
+    only = Scripted(BUSY)
+    _chain(monkeypatch, only)
+    try:
+        llm.structured_call(Answer, [])
+    except llm.LLMError:
+        pass
+    assert only.calls == 4  # one retry, a second round after a short pause, then give up honestly
+
+
+def test_all_models_busy_gets_a_second_round(monkeypatch):
+    class BusyFor(Scripted):
+        """Answers only after `n` busy failures."""
+        def __init__(self, n):
+            super().__init__()
+            self.n = n
+        def with_structured_output(self, schema, include_raw=True):
+            def run(_):
+                self.calls += 1
+                if self.calls <= self.n:
+                    raise RuntimeError(BUSY)
+                return {"parsed": schema(text="ok"), "parsing_error": None}
+            return RunnableLambda(run)
+    main, second = BusyFor(1), BusyFor(2)   # round 1: every model busy
+    _chain(monkeypatch, main, second)
+    assert llm.structured_call(Answer, []).text == "ok"   # round 2 recovers instead of stopping the run
+    assert (main.calls, second.calls) == (2, 2)

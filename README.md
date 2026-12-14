@@ -98,7 +98,7 @@ You need Python 3.11+ and Node 20+.
 ### 1. Keys
 
 - **Adzuna:** sign up at <https://developer.adzuna.com/> (free) and copy the *App ID* and *App Key*.
-- **Gemini:** create a key at <https://aistudio.google.com/apikey> (free tier). The default model is `gemini-3.5-flash-lite`: its free tier allows 15 requests a minute and a generous daily quota, and one brief takes about 10–20 calls (more postings, more classification batches) and usually 20–60 seconds. `FALLBACK_MODEL` is a chain (`gemini-3.5-flash,gemini-3-flash-preview`): when one model's daily quota is spent, the next one answers.
+- **Gemini:** create a key at <https://aistudio.google.com/apikey> (free tier). The default model is `gemini-3.5-flash-lite`: its free tier allows 15 requests a minute and a generous daily quota, and one brief takes about 10–20 calls (more postings, more classification batches) and usually 20–60 seconds (1–2 minutes for a big market with 200+ postings). `FALLBACK_MODEL` is a chain (`gemini-3.5-flash,gemini-3-flash-preview`): when one model's daily quota is spent, the next one answers.
 
 ```bash
 cp .env.example .env      # then paste your keys into .env
@@ -214,4 +214,4 @@ render.yaml            backend deploy on Render (see Deploying)
 - **Relevance** is judged by an LLM classifier (measured at 98% on the eval set). Grey-zone titles such as "Data Science Analyst" can still go either way. Every verdict and its reason is saved in `postings.json` for audit.
 - **Paused runs live in memory** (`MemorySaver`) and are lost if the server restarts. Swap in `SqliteSaver` for persistence.
 - Only the 19 countries Adzuna covers are supported.
-- **Speed depends on Gemini.** A brief usually takes 20–60 s, but free-tier 503 "high demand" and 504 errors can add a minute or more while the agent retries or switches model.
+- **Speed depends on Gemini.** A brief usually takes 20–60 s, and 1–2 minutes for a big market. Free-tier 503 "high demand" and 504 errors still add time when every model is busy at once. Calls are limited to 3 at a time because more drew those errors (measured: 265 s at 8 at once, 83 s at 3).

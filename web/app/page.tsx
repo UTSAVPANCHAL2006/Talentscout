@@ -147,7 +147,7 @@ export default function Home() {
 
               {busy && (
                 <div className="card">
-                  <div className="working"><div className="spinner" /> <b>{run?.steps.at(-1)?.text ?? "Reading the request…"}</b> <span className="muted small">{run?.steps.length ?? 0} steps done · usually 20–60 seconds</span></div>
+                  <div className="working"><div className="spinner" /> <b>{run?.steps.at(-1)?.text ?? "Reading the request…"}</b> <span className="muted small">{run?.steps.length ?? 0} steps done · usually under a minute, 1–2 for a big market</span></div>
                   <div className="shimmer" style={{ marginTop: 16, width: "80%" }} />
                   <div className="shimmer" style={{ marginTop: 8, width: "55%" }} />
                 </div>

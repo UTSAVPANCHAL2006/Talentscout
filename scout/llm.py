@@ -32,14 +32,14 @@ class LLMError(Exception):
 def _build(provider: str, model: str) -> BaseChatModel:
     # Each model gets its own client-side rate limiter (quotas are per model), so a run never
     # hits the provider's requests-per-minute limit in the first place: calls are spaced out
-    # instead of failing. max_retries=0 and a 30 s timeout: a stuck call fails fast and our loop
+    # instead of failing. max_retries=0 and a 20 s timeout: a stuck call fails fast and our loop
     # below decides whether to retry or switch to the fallback model (a batch normally takes 5-9 s).
     # max_bucket_size: one run's calls (about 10) may burst at once - the parallel batches really
     # run together - while the average stays under the provider's per-minute limit.
     rpm = get_settings().llm_rpm
     limiter = InMemoryRateLimiter(requests_per_second=rpm / 60, check_every_n_seconds=0.05, max_bucket_size=rpm)
     limiter.available_tokens = float(rpm)  # start full: LangChain's limiter otherwise starts empty
-    return init_chat_model(model, model_provider=provider, temperature=0, timeout=30, max_retries=0,
+    return init_chat_model(model, model_provider=provider, temperature=0, timeout=20, max_retries=0,
                            rate_limiter=limiter)
 
 
@@ -47,12 +47,20 @@ def _build(provider: str, model: str) -> BaseChatModel:
 # Two kinds of 429: a per-minute limit (wait the few seconds the provider asks, then retry the
 # same model) and a daily quota (skip that model until it resets and use the fallback).
 _SHORT_WAIT_MAX_S = 65.0
+_BUSY_S = 20.0  # an overloaded model (503 / 504 / timeout) is skipped this long by every caller
 _down_until: dict[int, float] = {}
 
 
 def _is_rate_limit(exc: Exception) -> bool:
     text = f"{type(exc).__name__} {exc}".lower()
     return any(k in text for k in ("ratelimit", "resource_exhausted", "resourceexhausted", "429", "quota"))
+
+
+def _is_overloaded(exc: Exception) -> bool:
+    """The provider is busy or the call ran out of time: a different model usually answers at once."""
+    text = f"{type(exc).__name__} {exc}".lower()
+    return any(k in text for k in ("503", "unavailable", "overloaded", "high demand",
+                                   "504", "deadline", "timeout", "timed out"))
 
 
 def _retry_after_s(exc: Exception) -> float:
@@ -75,9 +83,9 @@ def _healthy(model) -> bool:
     return model is not None and _down_until.get(id(model), 0.0) <= time.monotonic()
 
 
-def _trip(model, seconds: float, exc: Exception) -> None:
+def _trip(model, seconds: float, exc: Exception, why: str = "quota exhausted") -> None:
     _down_until[id(model)] = time.monotonic() + seconds
-    log.warning("Model quota exhausted, using the fallback for %ds: %s", int(seconds), str(exc)[:120])
+    log.warning("Model %s, using the fallback for %ds: %s", why, int(seconds), str(exc)[:120])
 
 
 @lru_cache(maxsize=1)
@@ -118,36 +126,58 @@ def structured_call(schema: type[T], messages: Sequence[BaseMessage], attempts: 
     for m in (first, get_llm(), *get_fallback_llms()):
         if all(m is not c for c in candidates):  # same client only once (models are not hashable)
             candidates.append(m)
-    healthy = [m for m in candidates if _healthy(m)] or candidates  # all tripped: try anyway
-    for model in healthy:
-        runnable = model.with_structured_output(schema, include_raw=True)
-        convo = list(messages)
-        for attempt in range(attempts):
-            try:
-                out = runnable.invoke(convo)
-            except Exception as exc:  # provider error, timeout, quota...
-                last_error = f"{type(exc).__name__}: {exc}"[:300]
-                if _is_rate_limit(exc):
-                    wait = _retry_after_s(exc)
-                    if wait <= _SHORT_WAIT_MAX_S and attempt + 1 < attempts:  # per-minute limit
-                        log.warning("Rate limited; waiting %.0fs as the provider asks", wait)
-                        time.sleep(wait + 1)
-                        continue
-                    _trip(model, wait, exc)  # daily quota: skip this model until it resets
-                    break
-                log.warning("LLM call failed (%s), attempt %d", last_error, attempt + 1)
-                if attempt >= 1:  # failed twice (overloaded / timeout): the fallback is faster than waiting
-                    break
-                time.sleep(1.0)
-                continue
-            parsed, err = out.get("parsed"), out.get("parsing_error")
-            if parsed is not None and err is None:
-                return parsed
-            last_error = f"output did not match {schema.__name__}: {err}"[:800]
-            log.warning("Malformed structured output, attempt %d: %s", attempt + 1, last_error)
-            convo = list(messages) + [HumanMessage(
-                f"Your previous answer was rejected: {last_error}\n"
-                f"Answer again with valid {schema.__name__} output only.")]
+    for round_ in range(2):
+        if round_ == 0:
+            pool = [m for m in candidates if _healthy(m)] or candidates  # all tripped: try anyway
+        else:
+            # Every model was only busy (not out of quota). Overload spikes usually pass within
+            # seconds, so go round once more rather than stop the run.
+            now = time.monotonic()
+            pool = [m for m in candidates if _down_until.get(id(m), 0.0) - now <= _BUSY_S]
+            if not pool:
+                break
+            time.sleep(2.0)
+        only_busy = True
+        for i, model in enumerate(pool):
+            has_next = i + 1 < len(pool)
+            runnable = model.with_structured_output(schema, include_raw=True)
+            convo = list(messages)
+            for attempt in range(attempts):
+                try:
+                    out = runnable.invoke(convo)
+                except Exception as exc:  # provider error, timeout, quota...
+                    last_error = f"{type(exc).__name__}: {exc}"[:300]
+                    if _is_rate_limit(exc):
+                        wait = _retry_after_s(exc)
+                        if wait <= _SHORT_WAIT_MAX_S and attempt + 1 < attempts:  # per-minute limit
+                            log.warning("Rate limited; waiting %.0fs as the provider asks", wait)
+                            time.sleep(wait + 1)
+                            continue
+                        _trip(model, wait, exc)  # daily quota: skip this model until it resets
+                        break
+                    log.warning("LLM call failed (%s), attempt %d", last_error, attempt + 1)
+                    if not _is_overloaded(exc):
+                        only_busy = False
+                    if _is_overloaded(exc) and has_next:
+                        # Busy or timed out: retrying the same model mostly fails again, so move on
+                        # now and tell the parallel batches to skip it for a short while too.
+                        _trip(model, _BUSY_S, exc, why="overloaded")
+                        break
+                    if attempt >= 1:  # failed twice: the fallback is faster than waiting
+                        break
+                    time.sleep(1.0)
+                    continue
+                parsed, err = out.get("parsed"), out.get("parsing_error")
+                if parsed is not None and err is None:
+                    return parsed
+                only_busy = False
+                last_error = f"output did not match {schema.__name__}: {err}"[:800]
+                log.warning("Malformed structured output, attempt %d: %s", attempt + 1, last_error)
+                convo = list(messages) + [HumanMessage(
+                    f"Your previous answer was rejected: {last_error}\n"
+                    f"Answer again with valid {schema.__name__} output only.")]
+        if not only_busy:
+            break
     raise LLMError(last_error)
 
 
