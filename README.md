@@ -29,6 +29,7 @@ graph TD
     START([start]) --> intake
     intake -- clear --> plan_search
     intake -- ambiguous --> clarify["clarify ⏸ interrupt()"]
+    intake -- "model down / no role or place to search" --> write_brief
     clarify -- "Command(resume=answers)" --> intake
     plan_search -- review on --> review_plan["review_plan ⏸ interrupt()"]
     plan_search -- review off --> fetch_postings
@@ -42,6 +43,16 @@ graph TD
     normalise_skills --> aggregate
     aggregate --> write_brief
     write_brief --> END([end])
+```
+
+The same graph, drawn by LangGraph from the compiled app (dotted lines are conditional edges):
+
+<img src="docs/graph.png" alt="Compiled LangGraph graph" width="420">
+
+Redraw it after changing the graph:
+
+```bash
+python -c "from scout.agent.graph import build_graph; open('docs/graph.png','wb').write(build_graph().get_graph().draw_mermaid_png())"
 ```
 
 ### State (`scout/agent/state.py`)
