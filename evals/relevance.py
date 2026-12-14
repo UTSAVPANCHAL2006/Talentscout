@@ -1,7 +1,7 @@
 """Classifier evaluation: how often does the relevance classifier agree with human labels?
 
-Run:  python -m scout.evals                (all files in evals/)
-      python -m scout.evals --repeat 2     (also measure run-to-run agreement)
+Run:  python -m evals.relevance                (all files in evals/)
+      python -m evals.relevance --repeat 2     (also measure run-to-run agreement)
 
 Each evals/relevance_*.json file holds one role: the rubric the planner would write, plus real postings
 with a hand label `is_role` (true = this is the target job). The classifier sees exactly
@@ -19,7 +19,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-EVAL_DIR = Path(__file__).resolve().parent.parent / "evals"
+EVAL_DIR = Path(__file__).resolve().parent
+DATA_DIR = EVAL_DIR / "data"
 
 
 def _score(gold: list[bool], pred: list[bool]) -> dict[str, float]:
@@ -33,10 +34,10 @@ def _score(gold: list[bool], pred: list[bool]) -> dict[str, float]:
 
 
 def evaluate(path: Path, repeat: int = 1) -> dict:
-    from . import analysis
-    from .config import get_settings
-    from .nodes.classify import _classify
-    from .nodes.search import _rubric
+    from scout import analysis
+    from scout.config import get_settings
+    from scout.nodes.classify import _classify
+    from scout.nodes.search import _rubric
 
     case = json.loads(path.read_text())
     rubric = _rubric(case["plan"], {"seniority": case.get("seniority", "any")})
@@ -55,7 +56,7 @@ def evaluate(path: Path, repeat: int = 1) -> dict:
     report = {"file": path.name, "n": len(postings), **_score(gold, pred),
               "missing_verdicts": sum(p["id"] not in first for p in postings),
               "errors": [{"title": p["title"], "gold": g, "model": first.get(p["id"], {}).get("match"),
-                          "reason": first.get(p["id"], {}).get("match_reason")}
+                          "reason": first.get(p["id"], {}).get("evidence")}
                          for p, g, m in zip(postings, gold, pred) if g != m]}
     if repeat > 1:
         second = runs[1]
@@ -74,7 +75,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Evaluate the relevance classifier against labelled postings.")
     ap.add_argument("--repeat", type=int, default=1, help="Run twice to measure run-to-run agreement.")
     args = ap.parse_args()
-    for path in sorted(EVAL_DIR.glob("relevance_*.json")):
+    for path in sorted(DATA_DIR.glob("relevance_*.json")):
         r = evaluate(path, args.repeat)
         line = (f"{r['file']}: n={r['n']}  accuracy={r['accuracy']:.0%}  precision={r['precision']:.0%}  "
                 f"recall={r['recall']:.0%}")

@@ -1,0 +1,113 @@
+{
+ "_about": "Held-out requests the agent was never tuned on: other roles (blue-collar, healthcare, education), non-English markets and all continents. Run with `python -m evals.scenarios --file unseen.json`.",
+ "scenarios": [
+  {
+   "name": "unseen: Accountant, Toronto",
+   "request": "Accountant, Toronto",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "CAD"
+   }
+  },
+  {
+   "name": "unseen: Chef, Paris",
+   "request": "Chef, Paris",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "EUR"
+   }
+  },
+  {
+   "name": "unseen: Truck Driver, Dallas",
+   "request": "Truck Driver, Dallas",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "USD"
+   }
+  },
+  {
+   "name": "unseen: Teacher, Auckland",
+   "request": "Teacher, Auckland",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "NZD"
+   }
+  },
+  {
+   "name": "unseen: Pharmacist, Johannesburg",
+   "request": "Pharmacist, Johannesburg",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "ZAR"
+   }
+  },
+  {
+   "name": "unseen: Data Engineer, São Paulo",
+   "request": "Data Engineer, São Paulo",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "BRL"
+   }
+  },
+  {
+   "name": "unseen: Electrician, Manchester",
+   "request": "Electrician, Manchester",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "GBP"
+   }
+  },
+  {
+   "name": "unseen: Java Developer, Warsaw",
+   "request": "Java Developer, Warsaw",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "PLN"
+   }
+  },
+  {
+   "name": "unseen: Customer Service Representative, Mexico City",
+   "request": "Customer Service Representative, Mexico City",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "MXN"
+   }
+  },
+  {
+   "name": "unseen: Mechanical Engineer, Pune",
+   "request": "Mechanical Engineer, Pune",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "INR"
+   }
+  },
+  {
+   "name": "unseen: HR Manager, Zurich",
+   "request": "HR Manager, Zurich",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "CHF"
+   }
+  },
+  {
+   "name": "unseen: Nurse, Amsterdam",
+   "request": "Nurse, Amsterdam",
+   "answer": "any, the whole city",
+   "expect": {
+    "min_relevant": 10,
+    "currency": "EUR"
+   }
+  }
+ ]
+}

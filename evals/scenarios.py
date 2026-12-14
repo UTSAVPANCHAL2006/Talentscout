@@ -1,8 +1,8 @@
 """End-to-end scenario suite: run many different requests against the REAL APIs and check
 that every one finishes with a sensible brief.
 
-    python -m scout.scenarios                 # all scenarios in evals/scenarios.json
-    python -m scout.scenarios --only nurse    # names containing "nurse"
+    python -m evals.scenarios                 # all scenarios in evals/scenarios.json
+    python -m evals.scenarios --only nurse    # names containing "nurse"
 
 Unit tests (tests/) prove the graph logic with fakes. This suite proves the agent copes with
 real, messy inputs: different roles, countries and currencies, vague requests, unsupported
@@ -19,12 +19,13 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-EVAL_DIR = Path(__file__).resolve().parent.parent / "evals"
+EVAL_DIR = Path(__file__).resolve().parent
+DATA_DIR = EVAL_DIR / "data"
 MAX_PAUSES = 4  # safety net: a run that keeps asking is a failure
 
 
 def run_one(app, sc: dict) -> dict:
-    from . import runner
+    from scout import runner
 
     config = runner.new_thread()
     payload = runner.start_payload(sc["request"], sc.get("options"), "scenario-suite", False)
@@ -68,17 +69,18 @@ def check(result: dict, expect: dict) -> list[str]:
 
 def main() -> None:
     load_dotenv(Path.cwd() / ".env")
-    from .config import get_settings, missing_config
-    from .graph import build_graph
-    from .memory import open_store
+    from scout.config import get_settings, missing_config
+    from scout.graph import build_graph
+    from scout.memory import open_store
 
     ap = argparse.ArgumentParser(description="Run end-to-end scenarios against the real APIs.")
     ap.add_argument("--only", help="Run only scenarios whose name contains this text")
+    ap.add_argument("--file", default="scenarios.json", help="Scenario file in evals/data/")
     args = ap.parse_args()
     if missing_config():
         raise SystemExit("Missing settings in .env: " + ", ".join(missing_config()))
 
-    scenarios = json.loads((EVAL_DIR / "scenarios.json").read_text())["scenarios"]
+    scenarios = json.loads((DATA_DIR / args.file).read_text())["scenarios"]
     if args.only:
         scenarios = [s for s in scenarios if args.only.lower() in s["name"].lower()]
     app = build_graph(store=open_store(":memory:"))
@@ -110,8 +112,9 @@ def main() -> None:
         lines.append(f"| {sc['name']} | `{sc['request']}` | {'PASS' if not problems else 'FAIL'} | "
                      f"{r['role']} · {r['location']} | {r['relevant']} | {r['rounds']} | {r['pauses']} | "
                      f"{r['currency']} | {r['outlook']} | {r['seconds']}s | {notes} |")
-    (EVAL_DIR / "SCENARIO_REPORT.md").write_text("\n".join(lines) + "\n")
-    print(f"\n{passed}/{len(rows)} scenarios passed. Report: evals/SCENARIO_REPORT.md")
+    report = EVAL_DIR / ("SCENARIO_REPORT.md" if args.file == "scenarios.json" else f"REPORT_{Path(args.file).stem}.md")
+    report.write_text("\n".join(lines) + "\n")
+    print(f"\n{passed}/{len(rows)} scenarios passed. Report: evals/{report.name}")
 
 
 if __name__ == "__main__":

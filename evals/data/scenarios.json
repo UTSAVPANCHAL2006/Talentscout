@@ -1,5 +1,5 @@
 {
- "_about": "End-to-end scenarios run against the real Adzuna API and LLM by `python -m scout.scenarios`. `answer` is typed at every clarifying pause. `expect` lists what must hold for the run to pass.",
+ "_about": "End-to-end scenarios run against the real Adzuna API and LLM by `python -m evals.scenarios`. `answer` is typed at every clarifying pause. `expect` lists what must hold for the run to pass.",
  "scenarios": [
   {
    "name": "clear request, India",
