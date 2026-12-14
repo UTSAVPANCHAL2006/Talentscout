@@ -66,7 +66,7 @@ graph TD
 ### Design decisions worth knowing
 
 - **The LLM judges, code counts.** No regex or keyword lists make judgements. The LLM decides relevance, skills and stated pay per posting. Python does the maths. The writer only phrases findings from the stats JSON. After the writer runs, code **caps each insight's confidence by its sample size**, clamps `postings_behind_it`, drops posting ids and skills that are not in the data, and checks that every number in the text exists in the stats (one repair round, then the sentence is removed).
-- **Measured, not assumed.** `python -m scout.evals` runs the classifier on 49 hand-labelled real postings, 22 of them Data Analyst roles and 27 adjacent roles. Current result: **96% accuracy, 95% precision, 95% recall, 98% run-to-run agreement** on the role-or-not decision.
+- **Measured, not assumed.** `python -m evals.relevance` runs the classifier on 49 hand-labelled real postings, 22 of them Data Analyst roles and 27 adjacent roles. Current result: **96% accuracy, 95% precision, 95% recall, 98% run-to-run agreement** on the role-or-not decision.
 - **Failure is explicit.** A batch the model cannot answer is split and retried. Postings that still have no verdict are **left out and counted**, never guessed. A client-side rate limiter keeps calls under the provider's per-minute limit. On a 429 the agent waits the few seconds the provider asks for, or, when the daily quota is used up, it switches to the fallback model. If no model answers at all, or no supported location is agreed, the brief says so and nothing is guessed.
 - **The tool returns `content_and_artifact`.** The model sees a short JSON summary (count, sample titles, errors) while the full postings go into graph state as the tool's artifact. Hundreds of descriptions never pass through the fetch model's context.
 - **Deterministic broadening.** Retries are predictable and explainable: retry 1 doubles the date window and adds a 50 km radius. Retry 2 searches the whole country.
@@ -99,7 +99,7 @@ You need Python 3.11+ and Node 20+.
 ### 1. Keys
 
 - **Adzuna:** sign up at <https://developer.adzuna.com/> (free) and copy the *App ID* and *App Key*.
-- **Gemini:** create a key at <https://aistudio.google.com/apikey> (free tier). The default model is `gemini-3.5-flash-lite`: its free tier allows 15 requests a minute and a generous daily quota, and one brief takes about 12–16 calls. `gemini-3-flash-preview` is the fallback, but its free tier allows only 20 requests a day.
+- **Gemini:** create a key at <https://aistudio.google.com/apikey> (free tier). The default model is `gemini-3.5-flash-lite`: its free tier allows 15 requests a minute and a generous daily quota, and one brief takes about 12–16 calls. `FALLBACK_MODEL` is a chain (`gemini-3.5-flash,gemini-3-flash-preview`): when one model's daily quota is spent, the next one answers.
 
 ```bash
 cp .env.example .env      # then paste your keys into .env
@@ -137,7 +137,7 @@ The CLI asks clarifying questions in the terminal. With `--out` it saves `brief.
 pytest -q
 ```
 
-27 offline tests use a scripted fake LLM and a fake Adzuna API (`tests/conftest.py`), so they need no keys. They cover:
+31 offline tests use a scripted fake LLM and a fake Adzuna API (`tests/conftest.py`), so they need no keys. They cover:
 
 - the clear path, the clarifying pause and resume, and a vague answer causing a second round;
 - plan editing, and broadening capped at two retries, where a broadened round classifies only the new postings;
@@ -147,13 +147,14 @@ pytest -q
 - pay annualisation, numeric grounding, and merging employer spellings ("Oracle" and "Oracle Corporation");
 - honest stops: the LLM fully down, a nonsense request, or a location outside the supported countries end in a brief that says nothing was searched, never in a guessed market;
 - tool argument validation (a country name as `where`) and paging;
+- the fallback chain on spent quotas, a currency counted as chosen only when the user wrote it, and the rule-based brief when the writer model is down.
 - the HTTP API: background runs, polling, both pauses and error reporting.
 
 ### Evaluating against real data (uses API quota)
 
 ```bash
-python -m scout.evals --repeat 2   # relevance classifier vs 49 hand-labelled real postings
-python -m scout.scenarios          # 12 real end-to-end requests -> evals/SCENARIO_REPORT.md
+python -m evals.relevance --repeat 2   # relevance classifier vs 49 hand-labelled real postings
+python -m evals.scenarios          # 12 real end-to-end requests -> evals/SCENARIO_REPORT.md
 ```
 
 The scenarios cover five countries and currencies, a market with more than 200 postings, vague and nonsense requests, an unsupported country, a niche role and a remote role. The latest report is committed in `evals/SCENARIO_REPORT.md`.
@@ -166,34 +167,37 @@ The scenarios cover five countries and currencies, a market with more than 200 p
 ## Project layout
 
 ```
-scout/
-  graph.py      the StateGraph: nodes, edges, routing
-  nodes/        one module per pipeline stage:
-    request.py      intake, clarify (pause)
-    planning.py     plan_search (+ relevance rubric), review_plan (pause)
-    search.py       fetch_postings (tool calling), broaden_search
-    classify.py     analyse_batch (parallel, Send), assess_coverage
-    statistics.py   normalise_skills (taxonomy), aggregate
-    brief.py        write_brief + grounding guardrails
-  netfix.py     prefer IPv4 (avoids 30 s stalls on networks with broken IPv6)
-  scenarios.py  end-to-end suite: 12 real requests (evals/scenarios.json)
-  state.py      the typed graph state
-  schemas.py    Pydantic models (LLM outputs + final brief)
-  tools.py      search_jobs @tool (Adzuna)
-  jobs_api.py   HTTP client: retries, rate limiting, normalising, de-duplication
-  analysis.py   all statistics, pay annualisation, confidence rules, numeric grounding
-  evals.py      classifier evaluation against hand-labelled postings (evals/)
-  prompts.py    every prompt in one place
-  llm.py        model setup, structured-output repair loop, fallback model
-  memory.py     long-term memory (LangGraph Store)
-  render.py     brief → Markdown
-  runner.py     start / resume helpers shared by CLI and API
-  cli.py        terminal interface
-  server.py     FastAPI for the web UI (runs execute in the background; the UI polls live steps)
-web/            Next.js UI
-tests/          offline tests
-samples/        two real runs
-WRITEUP.md      one-page write-up
+scout/                 the agent (product code)
+  graph.py               the StateGraph: nodes, edges, routing
+  state.py               the typed graph state
+  nodes/                 one module per pipeline stage
+    request.py             intake, clarify (pause)
+    planning.py            plan_search (+ relevance rubric), review_plan (pause)
+    search.py              fetch_postings (tool calling), broaden_search
+    classify.py            analyse_batch (parallel, Send), assess_coverage
+    statistics.py          normalise_skills (taxonomy), aggregate
+    brief.py               write_brief + grounding guardrails
+  schemas.py             Pydantic models (LLM outputs + final brief)
+  prompts.py             every prompt in one place
+  llm.py                 models, rate limiter, structured-output repair, fallback
+  tools.py               search_jobs @tool (argument validation, paging)
+  jobs_api.py            Adzuna HTTP client: retries, normalising, de-duplication
+  analysis.py            all statistics, pay annualisation, confidence, numeric grounding
+  memory.py              long-term memory (LangGraph Store)
+  render.py              brief -> Markdown
+  runner.py              start / resume helpers shared by CLI and API
+  cli.py                 terminal interface
+  server.py              FastAPI for the web UI (background runs, live polling)
+  config.py, netfix.py   settings; prefer IPv4 (avoids 30 s stalls on broken IPv6)
+evals/                 measuring the agent on real data
+  relevance.py           classifier accuracy vs hand-labelled postings
+  scenarios.py           12 real end-to-end requests -> SCENARIO_REPORT.md
+  data/                  labelled postings and scenario definitions
+tests/                 offline tests (fake LLM + fake jobs API, no keys)
+web/                   Next.js UI
+samples/               two real runs
+docs/                  architecture and reliability design, demo script
+WRITEUP.md             one-page write-up
 ```
 
 ## Known limitations

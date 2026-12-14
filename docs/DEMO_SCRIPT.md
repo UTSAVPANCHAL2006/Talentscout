@@ -16,10 +16,10 @@ Answer "Software" and "Austin", then show the brief.
 
 **1:30 – 2:05 · Why it is the right job (`scout/nodes/classify.py`)**
 "A keyword search pulls in the wrong jobs: for Data Analyst you also get Business Analysts and Data Engineers. So the planner writes a relevance rubric, and an LLM classifier judges every posting against it, writing a reason first. The 'enough postings?' decision counts only postings that really are the role. I measured the classifier on 49 hand-labelled real postings: 96% accuracy, 95% precision."
-Optionally show `python -m scout.evals` and a few `match_reason` lines in `samples/01_.../postings.json`.
+Optionally show `python -m evals.relevance` and a few `evidence` lines in `samples/01_.../postings.json`.
 
 **2:05 – 2:35 · Why the numbers are trustworthy (`scout/nodes/brief.py`, `analysis.py`)**
 "The LLM never computes numbers. Python computes the median, the middle 50% and the skill counts. After the writer runs, code caps each insight's confidence by its sample size: High needs 30 postings or more. It drops any posting id the model made up, and it rejects any number in the text that is not in the stats. Adzuna's estimated salaries are kept apart from disclosed ones."
 
 **2:35 – 2:55 · Robustness and close**
-"Tool calling: the model chooses the `search_jobs` arguments, and the tool returns a short summary to the model while the postings go into state. If the LLM rate-limits, a circuit breaker switches to the fallback model. If a batch fails, it is split and retried, and postings with no verdict are excluded, never guessed. `python -m scout.scenarios` runs 12 real requests across five countries, including nonsense and unsupported locations. Known limits, such as snippet-only skills and demand-only outlooks, are in the write-up."
+"Tool calling: the model chooses the `search_jobs` arguments, and the tool returns a short summary to the model while the postings go into state. If the LLM rate-limits, a circuit breaker switches to the fallback model. If a batch fails, it is split and retried, and postings with no verdict are excluded, never guessed. `python -m evals.scenarios` runs 12 real requests across five countries, including nonsense and unsupported locations. Known limits, such as snippet-only skills and demand-only outlooks, are in the write-up."

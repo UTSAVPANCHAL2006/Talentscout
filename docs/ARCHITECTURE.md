@@ -80,6 +80,8 @@ Key design decisions:
 | Writer model down | Rule-based brief from the same stats, marked as such | `_fallback_draft` |
 | Rate limits from parallel batches | Concurrency cap on the fan-out, plus a client-side limiter per model (`LLM_RPM`, default 14/min) so the provider's limit is never hit | `runner` (`max_concurrency`), `llm._build` |
 | LLM 429 | Reads the provider's "retry in Ns": a per-minute limit means wait and retry the same model; a daily quota means the model is skipped until it resets (circuit breaker) and the fallback answers | `llm.structured_call` |
+| One model's daily quota spent | `FALLBACK_MODEL` is an ordered chain; spent models are skipped until their reset time | `llm.get_fallback_llms` |
+| Model claims the user chose a currency | Saved as a preference only if the user's own words name it (code, symbol or name) | `analysis.currency_mentioned` |
 | LLM fully down at intake | No guessing of role or country: the graph goes straight to a brief that says the model was unavailable and that nothing was searched | `route_after_intake`, `brief._no_search_brief` |
 | Location outside Adzuna's countries, never resolved | After the clarifying rounds the run stops with a brief that lists the supported countries, instead of searching some other country | `route_after_intake` |
 | Nonsense request, or "not sure" to every question | The intake model flags `role_known` / `location_known`. After the clarifying rounds the run stops honestly instead of inventing a role or a city | `RequestAssessment`, `route_after_intake` |
@@ -102,11 +104,11 @@ Key design decisions:
 
 * **Unit and graph tests** (offline, with fakes) cover the pauses, retries, broadening limits,
   incremental classification, failure paths and guardrails.
-* **Classifier eval** (`python -m scout.evals`) runs the classifier on a labelled set of real
+* **Classifier eval** (`python -m evals.relevance`) runs the classifier on a labelled set of real
   postings. It reports accuracy, precision and recall for "is the target role", and the
   self-agreement between two runs.
 * **Sample runs** (`samples/`) keep the full trace: the search log, every posting with its
-  verdict and `match_reason`, and the brief. A reviewer can audit any number.
+  verdict and `evidence`, and the brief. A reviewer can audit any number.
 
 ## 7. Known limits
 
