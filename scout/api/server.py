@@ -11,7 +11,7 @@ Each run is one LangGraph *thread*. The checkpointer saves the thread after ever
 so when the graph pauses at interrupt(), the HTTP request can finish; the next request
 resumes the same thread with Command(resume=...).
 
-Run it:  uvicorn scout.server:api --reload --port 8000
+Run it:  uvicorn scout.api.server:api --reload --port 8000
 """
 
 from __future__ import annotations
@@ -29,11 +29,11 @@ from fastapi import FastAPI, HTTPException  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
-from . import llm, runner  # noqa: E402
-from .config import get_settings, missing_config  # noqa: E402
-from .graph import build_graph  # noqa: E402
-from .llm import model_label  # noqa: E402
-from .memory import load_preferences, open_store  # noqa: E402
+from scout.agent import runner  # noqa: E402
+from scout.agent.graph import build_graph  # noqa: E402
+from scout.agent.memory import load_preferences, open_store  # noqa: E402
+from scout.config import get_settings, missing_config  # noqa: E402
+from scout.llm.client import failures, model_label  # noqa: E402
 
 # One graph for the whole server. MemorySaver (inside build_graph) keeps paused runs in RAM,
 # so they survive between HTTP requests but not a server restart.
@@ -43,7 +43,7 @@ progress: dict[str, list[dict]] = {}  # thread_id -> [{"node": ..., "text": ...}
 # A run executes in a background thread so the UI can poll real progress (which node is
 # running now) instead of waiting on one long HTTP request. thread_id -> "running" | "error: ..."
 activity: dict[str, str] = {}
-_lock = threading.Lock()
+runs_lock = threading.Lock()
 
 api = FastAPI(title="Talent Market Scout API")
 api.add_middleware(
@@ -82,16 +82,16 @@ class RunView(BaseModel):
 
 
 # ------------------------------------------------------------------ helpers
-def _config(thread_id: str) -> dict:
+def run_config(thread_id: str) -> dict:
     return {**runner.new_thread(), "configurable": {"thread_id": thread_id}}
 
 
-def _drive(thread_id: str, payload: Any) -> None:
+def drive_run(thread_id: str, payload: Any) -> None:
     """Background worker: run the graph until it pauses or finishes, recording each node."""
     steps = progress.setdefault(thread_id, [])
     last = time.monotonic()
     try:
-        for node, update in runner.step(graph, _config(thread_id), payload):
+        for node, update in runner.step(graph, run_config(thread_id), payload):
             now = time.monotonic()  # seconds this step took (parallel batches: time since the previous one)
             steps.append({"node": node, "text": runner.describe(node, update), "secs": f"{now - last:.1f}"})
             last = now
@@ -100,26 +100,26 @@ def _drive(thread_id: str, payload: Any) -> None:
         activity[thread_id] = f"error: Agent error: {type(exc).__name__}: {str(exc)[:300]}"
 
 
-def _launch(thread_id: str, payload: Any) -> RunView:
-    with _lock:
+def launch_run(thread_id: str, payload: Any) -> RunView:
+    with runs_lock:
         if activity.get(thread_id) == "running":
             raise HTTPException(status_code=409, detail="This run is already working.")
         activity[thread_id] = "running"
-    threading.Thread(target=_drive, args=(thread_id, payload), daemon=True).start()
-    return _view(thread_id)
+    threading.Thread(target=drive_run, args=(thread_id, payload), daemon=True).start()
+    return run_view(thread_id)
 
 
-def _view(thread_id: str) -> RunView:
+def run_view(thread_id: str) -> RunView:
     state = activity.get(thread_id, "")
     steps = progress.get(thread_id, [])
     if state == "running":
         return RunView(thread_id=thread_id, status="running", steps=steps)
     if state.startswith("error: "):
         return RunView(thread_id=thread_id, status="error", error=state[len("error: "):], steps=steps)
-    snap = graph.get_state(_config(thread_id))
+    snap = graph.get_state(run_config(thread_id))
     if not snap.values:
         raise HTTPException(status_code=404, detail="Unknown run")
-    pause = runner.pending_interrupt(graph, _config(thread_id))
+    pause = runner.pending_interrupt(graph, run_config(thread_id))
     values = snap.values
     return RunView(thread_id=thread_id, status="needs_input" if pause else "done", pause=pause,
                    steps=steps, brief=values.get("brief"), brief_markdown=values.get("brief_markdown"))
@@ -131,7 +131,7 @@ def health() -> dict:
     s = get_settings()
     return {"ok": True, "model": model_label(), "adzuna_configured": bool(s.adzuna_app_id and s.adzuna_app_key),
             "missing": missing_config(), "max_parallel": s.max_parallel_llm_calls,
-            "llm_failures_since_start": dict(llm.failures),
+            "llm_failures_since_start": dict(failures),
             # which commit is live: Render sets RENDER_GIT_COMMIT on every deploy
             "version": os.getenv("RENDER_GIT_COMMIT", "local")[:7]}
 
@@ -147,24 +147,24 @@ def start_run(body: StartRun) -> RunView:
     options = {k: v for k, v in {"seniority": body.seniority, "work_mode": body.work_mode,
                                  "currency": (body.currency or "").upper() or None}.items() if v}
     payload = runner.start_payload(body.request_text.strip(), options, body.user_id, body.review_plan)
-    return _launch(thread_id, payload)
+    return launch_run(thread_id, payload)
 
 
 @api.post("/api/runs/{thread_id}/resume", response_model=RunView)
 def resume_run(thread_id: str, body: ResumeRun) -> RunView:
-    view = _view(thread_id)
+    view = run_view(thread_id)
     if view.status != "needs_input":
         raise HTTPException(status_code=409, detail="This run is not waiting for input.")
     if view.pause["type"] == "clarify":
         value: Any = body.answers or {}
     else:
         value = {"action": body.action or "approve", "plan": body.plan or {}}
-    return _launch(thread_id, runner.resume(value))
+    return launch_run(thread_id, runner.resume(value))
 
 
 @api.get("/api/runs/{thread_id}", response_model=RunView)
 def get_run(thread_id: str) -> RunView:
-    return _view(thread_id)
+    return run_view(thread_id)
 
 
 @api.get("/api/preferences/{user_id}")

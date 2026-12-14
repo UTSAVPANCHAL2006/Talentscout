@@ -28,7 +28,7 @@ reliable when:
 | Is this posting the target role? | LLM classifier, against the rubric | Titles are messy; keyword rules break |
 | Which skills and stated pay are in the text? | LLM extraction | Free text, many formats ("12 LPA") |
 | Merge skill spellings | LLM taxonomy step | "MS Excel" = "Excel" without alias lists |
-| Counts, medians, percentiles, shares | **Code** (`analysis.py`) | LLMs are bad at arithmetic |
+| Counts, medians, percentiles, shares | **Code** (`scout/analysis/metrics.py`) | LLMs are bad at arithmetic |
 | Confidence level | **Code rule**, the LLM may only lower it | Must not be overstated |
 | Salary band | **Code** (middle 50% of disclosed pay) | It is a number |
 | Wording of the brief | LLM (`write_brief`) | Then checked by guardrails |
@@ -67,7 +67,7 @@ Key design decisions:
 |---|---|---|
 | Vague request ("Engineer, Texas") | Up to 2 clarify rounds, then recorded assumptions | `intake`, `clarify` |
 | Search returns adjacent roles | 4-class classifier (exact / synonym / adjacent / different) with a reason written before the label | `analyse_batch` |
-| Model returns invalid JSON | Pydantic validation, error fed back for repair (3 tries), then the fallback model | `llm.structured_call` |
+| Model returns invalid JSON | Pydantic validation, error fed back for repair (3 tries), then the fallback model | `scout/llm/client.py: structured_call` |
 | A whole batch keeps failing | Split the batch in half and retry each half; postings still unclassified are **excluded and counted**, never guessed | `analyse_batch` |
 | Model skips some posting ids | Skipped ids are re-sent once; ids the model invents are ignored | `analyse_batch` |
 | Same search repeated by the agent | Skipped by search key, and the model is told so | `fetch_postings` |
@@ -79,8 +79,8 @@ Key design decisions:
 | Writer invents or inflates numbers | Numbers it may use are given ready-formatted; post-checks clamp sample sizes, cap confidence, drop unknown evidence ids and lead skills; a numeric grounding check rejects text with numbers not in the stats | `write_brief` |
 | Writer model down | Rule-based brief from the same stats, marked as such | `_fallback_draft` |
 | Rate limits from parallel batches | Concurrency cap on the fan-out, plus a client-side limiter per model (`LLM_RPM`, default 14/min) so the provider's limit is never hit | `runner` (`max_concurrency`), `llm._build` |
-| LLM 503 / 504 / stuck call | 20 s timeout per call, no hidden SDK retry. A busy model is left after one failure and skipped by every caller for 20 s, so parallel batches go straight to the fallback; if every model was only busy, one more round after 2 s | `llm._build`, `llm.structured_call` |
-| LLM 429 | Reads the provider's "retry in Ns": a per-minute limit means wait and retry the same model; a daily quota means the model is skipped until it resets (circuit breaker) and the fallback answers | `llm.structured_call` |
+| LLM 503 / 504 / stuck call | 20 s timeout per call, no hidden SDK retry. A busy model is left after one failure and skipped by every caller for 20 s, so parallel batches go straight to the fallback; if every model was only busy, one more round after 2 s | `llm._build`, `scout/llm/client.py: structured_call` |
+| LLM 429 | Reads the provider's "retry in Ns": a per-minute limit means wait and retry the same model; a daily quota means the model is skipped until it resets (circuit breaker) and the fallback answers | `scout/llm/client.py: structured_call` |
 | One model's daily quota spent | `FALLBACK_MODEL` is an ordered chain; spent models are skipped until their reset time | `llm.get_fallback_llms` |
 | Model claims the user chose a currency | Saved as a preference only if the user's own words name it (code, symbol or name) | `analysis.currency_mentioned` |
 | LLM fully down at intake | No guessing of role or country: the graph goes straight to a brief that says the model was unavailable and that nothing was searched | `route_after_intake`, `brief._no_search_brief` |

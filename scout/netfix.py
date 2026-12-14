@@ -11,14 +11,14 @@ from __future__ import annotations
 import os
 import socket
 
-_original_getaddrinfo = socket.getaddrinfo
+original_getaddrinfo = socket.getaddrinfo
 
 
-def _ipv4_first(*args, **kwargs):
-    infos = _original_getaddrinfo(*args, **kwargs)
+def ipv4_first(*args, **kwargs):
+    infos = original_getaddrinfo(*args, **kwargs)
     return sorted(infos, key=lambda info: info[0] != socket.AF_INET)
 
 
 def apply() -> None:
-    if os.getenv("PREFER_IPV4", "1") != "0" and socket.getaddrinfo is _original_getaddrinfo:
-        socket.getaddrinfo = _ipv4_first
+    if os.getenv("PREFER_IPV4", "1") != "0" and socket.getaddrinfo is original_getaddrinfo:
+        socket.getaddrinfo = ipv4_first

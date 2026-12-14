@@ -1,5 +1,5 @@
-"""Graph nodes, one module per pipeline stage. Each node reads the state and returns only the
-fields it changes; graph.py wires them together.
+"""The graph's nodes, one file per stage. Each node reads the state and returns only the fields
+it changes; graph.py connects them.
 
     request.py     intake, clarify (pause)                    understand the request
     planning.py    plan_search, review_plan (pause)           search plan + relevance rubric
@@ -9,12 +9,12 @@ fields it changes; graph.py wires them together.
     brief.py       write_brief                                wording + grounding guardrails
 """
 
-from .brief import write_brief
-from .classify import analyse_batch, assess_coverage, route_after_coverage
-from .planning import plan_search, review_plan, route_after_plan
-from .request import clarify, intake, route_after_intake
-from .search import broaden_search, fetch_postings, route_after_fetch
-from .statistics import aggregate, normalise_skills
+from scout.agent.nodes.brief import write_brief
+from scout.agent.nodes.classify import analyse_batch, assess_coverage, route_after_coverage
+from scout.agent.nodes.planning import plan_search, review_plan, route_after_plan
+from scout.agent.nodes.request import clarify, intake, route_after_intake
+from scout.agent.nodes.search import broaden_search, fetch_postings, route_after_fetch
+from scout.agent.nodes.statistics import aggregate, normalise_skills
 
 __all__ = [
     "intake", "route_after_intake", "clarify",

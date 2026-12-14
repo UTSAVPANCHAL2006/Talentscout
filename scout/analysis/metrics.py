@@ -17,7 +17,7 @@ from typing import Any
 
 # ------------------------------------------------------------------ confidence
 CONFIDENCE_THRESHOLDS = {"High": 30, "Medium": 10}  # postings behind a finding
-_ORDER = {"Low": 0, "Medium": 1, "High": 2}
+CONFIDENCE_RANK = {"Low": 0, "Medium": 1, "High": 2}
 RELEVANT_MATCHES = ("exact", "synonym")
 
 
@@ -36,7 +36,7 @@ def evidence_confidence(n: int) -> str:
 def cap_confidence(llm_value: str, n: int) -> str:
     """The model may lower confidence (mixed evidence) but never raise it above the evidence rule."""
     rule = evidence_confidence(n)
-    return llm_value if _ORDER.get(llm_value, 0) <= _ORDER[rule] else rule
+    return llm_value if CONFIDENCE_RANK.get(llm_value, 0) <= CONFIDENCE_RANK[rule] else rule
 
 
 def is_relevant(signal: dict | None) -> bool:
@@ -96,7 +96,7 @@ def annual_pay(posting: dict, signal: dict, currency: str) -> tuple[float | None
     return value, source
 
 
-def _distribution(values: list[tuple[float, str]], src: str, dst: str) -> dict[str, Any] | None:
+def pay_distribution(values: list[tuple[float, str]], src: str, dst: str) -> dict[str, Any] | None:
     if not values:
         return None
     nums = sorted(convert(v, src, dst) for v, _ in values)
@@ -109,7 +109,7 @@ def _distribution(values: list[tuple[float, str]], src: str, dst: str) -> dict[s
 
 
 # ------------------------------------------------------------------ helpers
-def _age_days(created: str | None, now: datetime) -> float | None:
+def days_old(created: str | None, now: datetime) -> float | None:
     if not created:
         return None
     try:
@@ -144,7 +144,7 @@ def compute_stats(postings: list[dict], signals: dict[str, dict], plan: dict, ta
     n = len(relevant)
 
     # demand & recency
-    ages = [a for a in (_age_days(p.get("created"), now) for p in relevant) if a is not None]
+    ages = [a for a in (days_old(p.get("created"), now) for p in relevant) if a is not None]
     last7 = sum(a <= 7 for a in ages)
     last30 = sum(a <= 30 for a in ages)
     # Count by a normalised key, display the spelling employers use most often.
@@ -153,8 +153,8 @@ def compute_stats(postings: list[dict], signals: dict[str, dict], plan: dict, ta
         if p["company"] != "Unknown":
             spellings.setdefault(employer_key(p["company"]), Counter())[p["company"]] += 1
     employers = Counter({c.most_common(1)[0][0]: sum(c.values()) for c in spellings.values()})
-    top_emp = [{"name": c, "postings": k, "share": _share(k, n)} for c, k in employers.most_common(8)]
-    top5_share = _share(sum(k for _, k in employers.most_common(5)), n)
+    top_emp = [{"name": c, "postings": k, "share": share_of(k, n)} for c, k in employers.most_common(8)]
+    top5_share = share_of(sum(k for _, k in employers.most_common(5)), n)
 
     # compensation
     by_source: dict[str, list[tuple[float, str]]] = {"stated": [], "adzuna": [], "estimate": []}
@@ -170,11 +170,11 @@ def compute_stats(postings: list[dict], signals: dict[str, dict], plan: dict, ta
         "currency": target_currency, "period": "year", "source_currency": local_ccy,
         "converted_with_static_fx": target_currency != local_ccy,
         "disclosed_count": len(disclosed),
-        "disclosure_share": _share(len(disclosed), n),
+        "disclosure_share": share_of(len(disclosed), n),
         "stated_in_text_count": len(by_source["stated"]),
-        "disclosed": _distribution(disclosed, local_ccy, target_currency),
+        "disclosed": pay_distribution(disclosed, local_ccy, target_currency),
         "adzuna_estimated_count": len(by_source["estimate"]),
-        "adzuna_estimated": _distribution(by_source["estimate"], local_ccy, target_currency),
+        "adzuna_estimated": pay_distribution(by_source["estimate"], local_ccy, target_currency),
         "implausible_excluded": implausible,
     }
 
@@ -187,8 +187,8 @@ def compute_stats(postings: list[dict], signals: dict[str, dict], plan: dict, ta
             skill_postings.setdefault(s, []).append(p["id"])
     with_skills = len({pid for ids in skill_postings.values() for pid in ids})
     ranked = sorted(skill_postings.items(), key=lambda kv: (-len(kv[1]), kv[0]))
-    top_skills = [{"skill": s, "postings": len(ids), "share": _share(len(ids), n),
-                   "share_of_skill_postings": _share(len(ids), with_skills),
+    top_skills = [{"skill": s, "postings": len(ids), "share": share_of(len(ids), n),
+                   "share_of_skill_postings": share_of(len(ids), with_skills),
                    "sample_ids": ids[:5]} for s, ids in ranked[:15]]
 
     seniority = Counter(signals[p["id"]].get("seniority", "any") for p in relevant)
@@ -202,7 +202,7 @@ def compute_stats(postings: list[dict], signals: dict[str, dict], plan: dict, ta
         "total_available_in_market": total_available,
         "recency": {
             "with_date": len(ages), "posted_last_7_days": last7, "posted_last_30_days": last30,
-            "share_last_7_days": _share(last7, len(ages)) if ages else None,
+            "share_last_7_days": share_of(last7, len(ages)) if ages else None,
             "median_age_days": round(statistics.median(ages), 1) if ages else None,
         },
         "top_employers": top_emp,
@@ -242,7 +242,7 @@ def currency_mentioned(code: str | None, texts: list[str]) -> bool:
     return False
 
 
-def _share(part: int, whole: int) -> float:
+def share_of(part: int, whole: int) -> float:
     """A share rounded half-up to whole percent (0.405 -> 0.41), so the brief's text, the
     Markdown and the web UI all print the same percentage."""
     return int(part * 100 / whole + 0.5) / 100 if whole else 0.0
@@ -252,7 +252,7 @@ def _share(part: int, whole: int) -> float:
 MIN_PAY_SAMPLE = 5
 
 # Legal-form words that make one employer look like two ("Oracle" vs "Oracle Corporation").
-_LEGAL_SUFFIXES = {"inc", "llc", "ltd", "limited", "corporation", "corp", "co", "plc", "gmbh", "ag",
+LEGAL_SUFFIXES = {"inc", "llc", "ltd", "limited", "corporation", "corp", "co", "plc", "gmbh", "ag",
                    "pvt", "private", "pty", "llp", "lp", "sa", "bv", "company"}
 
 
@@ -260,7 +260,7 @@ def employer_key(name: str) -> str:
     """'Oracle Corporation' and 'ORACLE, Inc.' -> 'oracle' (word-level, no pattern matching)."""
     words = [w.strip(".,()&'") for w in name.casefold().replace(",", " ").split()]
     words = [w for w in words if w]
-    while len(words) > 1 and words[-1] in _LEGAL_SUFFIXES:
+    while len(words) > 1 and words[-1] in LEGAL_SUFFIXES:
         words.pop()
     return " ".join(words)
 
@@ -302,25 +302,25 @@ def display_strings(stats: dict) -> dict[str, str]:
 
 # ------------------------------------------------------------------ numeric grounding
 # Small numbers that are part of ordinary phrasing ("top 5 employers", "middle 50%", "last 7 days").
-_PHRASING_NUMBERS = {1.0, 2.0, 3.0, 5.0, 7.0, 25.0, 30.0, 50.0, 75.0, 100.0}
+PHRASING_NUMBERS = {1.0, 2.0, 3.0, 5.0, 7.0, 25.0, 30.0, 50.0, 75.0, 100.0}
 
 
-def _walk_numbers(obj) -> list[float]:
+def collect_numbers(obj) -> list[float]:
     if isinstance(obj, bool):
         return []
     if isinstance(obj, (int, float)):
         return [float(obj)]
     if isinstance(obj, dict):
-        return [x for v in obj.values() for x in _walk_numbers(v)]
+        return [x for v in obj.values() for x in collect_numbers(v)]
     if isinstance(obj, (list, tuple)):
-        return [x for v in obj for x in _walk_numbers(v)]
+        return [x for v in obj for x in collect_numbers(v)]
     return []
 
 
 def allowed_numbers(stats: dict) -> set[float]:
     """Every figure the writer may quote: each stat value, its rounded forms, and shares as %."""
-    out = set(_PHRASING_NUMBERS)
-    for v in _walk_numbers(stats):
+    out = set(PHRASING_NUMBERS)
+    for v in collect_numbers(stats):
         out |= {v, float(round(v)), round(v, 1)}
         if 0 < v <= 1:  # a share -> percentage forms
             out |= {float(round(v * 100)), round(v * 100, 1)}

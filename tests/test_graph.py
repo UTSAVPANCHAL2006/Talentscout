@@ -2,8 +2,8 @@
 
 from langgraph.store.memory import InMemoryStore
 
-from scout import runner
-from scout.graph import build_graph
+from scout.agent import runner
+from scout.agent.graph import build_graph
 
 
 def run_to_pause(app, config, payload):

@@ -23,7 +23,7 @@ EVAL_DIR = Path(__file__).resolve().parent
 DATA_DIR = EVAL_DIR / "data"
 
 
-def _score(gold: list[bool], pred: list[bool]) -> dict[str, float]:
+def score_labels(gold: list[bool], pred: list[bool]) -> dict[str, float]:
     tp = sum(g and p for g, p in zip(gold, pred))
     fp = sum(p and not g for g, p in zip(gold, pred))
     fn = sum(g and not p for g, p in zip(gold, pred))
@@ -34,26 +34,26 @@ def _score(gold: list[bool], pred: list[bool]) -> dict[str, float]:
 
 
 def evaluate(path: Path, repeat: int = 1) -> dict:
-    from scout import analysis
+    from scout.analysis import metrics
     from scout.config import get_settings
-    from scout.nodes.classify import _classify
-    from scout.nodes.search import _rubric
+    from scout.agent.nodes.classify import classify_postings
+    from scout.agent.nodes.search import build_rubric
 
     case = json.loads(path.read_text())
-    rubric = _rubric(case["plan"], {"seniority": case.get("seniority", "any")})
+    rubric = build_rubric(case["plan"], {"seniority": case.get("seniority", "any")})
     postings = case["postings"]
     size = get_settings().batch_size
     runs = []
     for _ in range(repeat):
         verdicts: dict[str, dict] = {}
         for i in range(0, len(postings), size):
-            verdicts.update(_classify(postings[i: i + size], rubric))
+            verdicts.update(classify_postings(postings[i: i + size], rubric))
         runs.append(verdicts)
 
     gold = [p["is_role"] for p in postings]
     first = runs[0]
-    pred = [analysis.is_relevant(first.get(p["id"])) for p in postings]
-    report = {"file": path.name, "n": len(postings), **_score(gold, pred),
+    pred = [metrics.is_relevant(first.get(p["id"])) for p in postings]
+    report = {"file": path.name, "n": len(postings), **score_labels(gold, pred),
               "missing_verdicts": sum(p["id"] not in first for p in postings),
               "errors": [{"title": p["title"], "gold": g, "model": first.get(p["id"], {}).get("match"),
                           "reason": first.get(p["id"], {}).get("evidence")}
@@ -61,7 +61,7 @@ def evaluate(path: Path, repeat: int = 1) -> dict:
     if repeat > 1:
         second = runs[1]
         # agreement on the decision that matters (role or not), and on the exact 4-way label
-        same = sum(analysis.is_relevant(first.get(p["id"])) == analysis.is_relevant(second.get(p["id"]))
+        same = sum(metrics.is_relevant(first.get(p["id"])) == metrics.is_relevant(second.get(p["id"]))
                    for p in postings)
         same_label = sum(first.get(p["id"], {}).get("match") == second.get(p["id"], {}).get("match")
                          for p in postings)

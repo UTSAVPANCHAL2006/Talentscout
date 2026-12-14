@@ -44,7 +44,7 @@ graph TD
     write_brief --> END([end])
 ```
 
-### State (`scout/state.py`)
+### State (`scout/agent/state.py`)
 
 | Field | Written by | Purpose |
 |---|---|---|
@@ -77,19 +77,19 @@ graph TD
 
 | PDF requirement | Where |
 |---|---|
-| `StateGraph` with typed state | `scout/graph.py`, `scout/state.py` |
-| `interrupt()` + `Command(resume=...)` | `nodes/request.py: clarify`, `nodes/planning.py: review_plan`; resumed in `scout/runner.py` |
+| `StateGraph` with typed state | `scout/agent/graph.py`, `scout/agent/state.py` |
+| `interrupt()` + `Command(resume=...)` | `agent/nodes/request.py: clarify`, `agent/nodes/planning.py: review_plan`; resumed in `scout/agent/runner.py` |
 | Checkpointer (`MemorySaver`) | `build_graph()` |
 | Conditional edges for both decisions | `route_after_intake` (clarify or skip), `route_after_coverage` (enough or fetch again) |
-| Jobs API as a `@tool` bound to the model | `scout/tools.py`, `nodes/search.py: fetch_postings` (`bind_tools`) |
-| Pydantic structured output | `scout/schemas.py`, `llm.structured_call` |
+| Jobs API as a `@tool` bound to the model | `scout/tools/search_jobs.py`, `agent/nodes/search.py: fetch_postings` (`bind_tools`) |
+| Pydantic structured output | `scout/agent/schemas.py`, `scout/llm/client.py: structured_call` |
 | More than 200 postings → batches | `route_after_fetch` → `Send("analyse_batch", …)` |
 | Retry at most twice, then say so | `broaden_search`, warning in `assess_coverage` |
-| **Good to have:** web UI that handles the pause | `web/` (Next.js) + `scout/server.py` |
+| **Good to have:** web UI that handles the pause | `web/` (Next.js) + `scout/api/server.py` |
 | **Good to have:** second pause to approve or edit the plan | `review_plan` |
 | **Good to have:** parallel batches with `Send` | `route_after_fetch` |
-| **Good to have:** retries / fallback on malformed output | `llm.structured_call` (repair loop, fallback model, rate-limit circuit breaker), batch splitting in `analyse_batch` |
-| **Stretch:** long-term memory with a LangGraph `Store` | `scout/memory.py` (SQLite `Store`, remembers currency) |
+| **Good to have:** retries / fallback on malformed output | `scout/llm/client.py: structured_call` (repair loop, fallback model, rate-limit circuit breaker), batch splitting in `analyse_batch` |
+| **Stretch:** long-term memory with a LangGraph `Store` | `scout/agent/memory.py` (SQLite `Store`, remembers currency) |
 
 ## Setup
 
@@ -109,7 +109,7 @@ cp .env.example .env      # then paste your keys into .env
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn scout.server:api --reload --port 8000
+uvicorn scout.api.server:api --reload --port 8000
 ```
 
 ### 3. Web UI
@@ -171,28 +171,32 @@ The backend and the web UI deploy separately. The browser only talks to the web 
 ## Project layout
 
 ```
-scout/                 the agent (product code)
-  graph.py               the StateGraph: nodes, edges, routing
-  state.py               the typed graph state
-  nodes/                 one module per pipeline stage
-    request.py             intake, clarify (pause)
-    planning.py            plan_search (+ relevance rubric), review_plan (pause)
-    search.py              fetch_postings (tool calling), broaden_search
-    classify.py            analyse_batch (parallel, Send), assess_coverage
-    statistics.py          normalise_skills (taxonomy), aggregate
-    brief.py               write_brief + grounding guardrails
-  schemas.py             Pydantic models (LLM outputs + final brief)
-  prompts.py             every prompt in one place
-  llm.py                 models, rate limiter, structured-output repair, fallback
-  tools.py               search_jobs @tool (argument validation, paging)
-  jobs_api.py            Adzuna HTTP client: retries, normalising, de-duplication
-  analysis.py            all statistics, pay annualisation, confidence, numeric grounding
-  memory.py              long-term memory (LangGraph Store)
-  render.py              brief -> Markdown
-  runner.py              start / resume helpers shared by CLI and API
-  cli.py                 terminal interface
-  server.py              FastAPI for the web UI (background runs, live polling)
-  config.py, netfix.py   settings; prefer IPv4 (avoids 30 s stalls on broken IPv6)
+scout/                   the Python backend
+  agent/                   the LangGraph agent
+    graph.py                 the StateGraph: nodes, edges, routing
+    state.py                 the typed graph state
+    nodes/                   one file per stage of the pipeline
+      request.py               intake, clarify (pause)
+      planning.py              plan_search (+ relevance rubric), review_plan (pause)
+      search.py                fetch_postings (tool calling), broaden_search
+      classify.py              analyse_batch (parallel, Send), assess_coverage
+      statistics.py            normalise_skills (taxonomy), aggregate
+      brief.py                 write_brief + checks that every number is real
+    schemas.py               Pydantic models (LLM outputs + final brief)
+    prompts.py               every prompt in one place
+    runner.py                start / resume helpers shared by the CLI and the API
+    memory.py                long-term memory (LangGraph Store)
+  llm/client.py            model setup, rate limiter, retries, fallback models
+  tools/
+    search_jobs.py           the search_jobs @tool the model calls
+    adzuna.py                Adzuna HTTP client: retries, cleaning, de-duplication
+  analysis/
+    metrics.py               every number: pay, skills, demand, confidence, number checks
+    markdown.py              brief -> Markdown
+  api/server.py            FastAPI for the web UI (background runs, live polling)
+  cli.py                   terminal interface
+  config.py                settings from .env
+  netfix.py                prefer IPv4 (avoids 30 s stalls on broken IPv6)
 evals/                 measuring the agent on real data
   relevance.py           classifier accuracy vs hand-labelled postings
   scenarios.py           12 real end-to-end requests -> SCENARIO_REPORT.md

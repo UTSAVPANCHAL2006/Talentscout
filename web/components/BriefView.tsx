@@ -1,7 +1,7 @@
 "use client";
 
 // Renders the final MarketBrief (JSON from the backend) as a report.
-// Every number shown here was computed in Python from real postings (scout/analysis.py);
+// Every number shown here was computed in Python from real postings (scout/analysis/metrics.py);
 // this file only lays them out.
 
 import type { MarketBrief, OutlookRating, SalaryDistribution } from "@/lib/api";

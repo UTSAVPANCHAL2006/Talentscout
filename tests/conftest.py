@@ -13,12 +13,13 @@ import pytest
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.runnables import RunnableLambda
 
-from scout import jobs_api, llm
-from scout.schemas import (BatchAnalysis, BriefDraft, HiringOutlook, Insight, PostingSignals,
+from scout.agent.schemas import (BatchAnalysis, BriefDraft, HiringOutlook, Insight, PostingSignals,
                            RequestAssessment, SearchPlan, SkillGroup, SkillTaxonomy)
+from scout.llm import client
+from scout.tools import adzuna
 
 
-def _text(messages) -> str:
+def messages_text(messages) -> str:
     return "\n".join(str(m.content) for m in messages)
 
 
@@ -35,13 +36,13 @@ class FakeModel:
         def run(messages):
             if self.down:
                 raise RuntimeError("503 UNAVAILABLE: model overloaded")
-            obj = getattr(self, f"_{schema.__name__}")(_text(messages))
+            obj = getattr(self, f"answer_{schema.__name__}")(messages_text(messages))
             if obj is None:
                 return {"parsed": None, "raw": None, "parsing_error": ValueError("bad json")}
             return {"parsed": obj, "raw": None, "parsing_error": None}
         return RunnableLambda(run)
 
-    def _RequestAssessment(self, t: str):
+    def answer_RequestAssessment(self, t: str):
         req = t.split("Hiring request: '", 1)[1].split("'", 1)[0]
         if "asdfgh" in req:
             return RequestAssessment(role="", location="", location_scope="unknown", country_code=None,
@@ -66,14 +67,14 @@ class FakeModel:
         return RequestAssessment(role=role.strip(), location=where.strip(), location_scope="city",
                                  country_code="in", is_clear=True)
 
-    def _SearchPlan(self, t: str):
+    def answer_SearchPlan(self, t: str):
         a = json.loads(t.split("Request assessment:\n", 1)[1].split("\nClarifications:", 1)[0])
         return SearchPlan(title_variants=[a["role"], f"Junior {a['role']}"], location=a["location"],
                           country_code=a["country_code"], target_postings=150, min_relevant_postings=25,
                           role_definition=f"Works as a {a['role']}.", counts_as=[a["role"]],
                           does_not_count=["Chef"], rationale="test")
 
-    def _BatchAnalysis(self, t: str):
+    def answer_BatchAnalysis(self, t: str):
         if self.broken_batches:
             return None
         rows = json.loads(t.split("\nPostings (", 1)[1].split("):\n", 1)[1])
@@ -83,7 +84,7 @@ class FakeModel:
             skills=(["SQL", "Python", "MS Excel"] if "Python" in r["text"] else ["Tableau", "sql"]) + ["postgres"])
             for r in rows])
 
-    def _SkillTaxonomy(self, t: str):
+    def answer_SkillTaxonomy(self, t: str):
         raw = json.loads(t[t.rindex("["):])
         canon = {"sql": "SQL", "postgres": "PostgreSQL", "ms excel": "Excel"}
         groups: dict[str, list[str]] = {}
@@ -91,7 +92,7 @@ class FakeModel:
             groups.setdefault(canon.get(s.lower(), s), []).append(s)
         return SkillTaxonomy(groups=[SkillGroup(canonical=k, variants=v, specific=True) for k, v in groups.items()])
 
-    def _BriefDraft(self, t: str):
+    def answer_BriefDraft(self, t: str):
         stats = json.loads(t[t.index("{\"role\""):])["stats"]
         n = stats["relevant_postings"]
         return BriefDraft(
@@ -143,7 +144,7 @@ class FakeAdzuna:
     def __call__(self, country, page, params):
         self.calls.append({"country": country, "page": page, **params})
         if self.fail:
-            raise jobs_api.JobsAPIError("Adzuna HTTP 503")
+            raise adzuna.JobsAPIError("Adzuna HTTP 503")
         pool = self.city_pool if params.get("where") else self.country_pool
         offset = (len(params["title_only"]) * 37) % 200  # different titles overlap partly -> dedupe matters
         start = (page - 1) * 50
@@ -153,16 +154,16 @@ class FakeAdzuna:
 
 @pytest.fixture
 def fake_llm(monkeypatch):
-    monkeypatch.setattr("scout.server.missing_config", lambda: [], raising=False)
+    monkeypatch.setattr("scout.api.server.missing_config", lambda: [], raising=False)
     model = FakeModel()
-    monkeypatch.setattr(llm, "get_llm", lambda: model)
-    monkeypatch.setattr(llm, "get_fast_llm", lambda: model)
-    monkeypatch.setattr(llm, "get_fallback_llms", lambda: ())
+    monkeypatch.setattr(client, "get_llm", lambda: model)
+    monkeypatch.setattr(client, "get_fast_llm", lambda: model)
+    monkeypatch.setattr(client, "get_fallback_llms", lambda: ())
     return model
 
 
 @pytest.fixture
 def fake_adzuna(monkeypatch):
     api = FakeAdzuna()
-    monkeypatch.setattr(jobs_api, "fetch_page", api)
+    monkeypatch.setattr(adzuna, "fetch_page", api)
     return api

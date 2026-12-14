@@ -15,19 +15,19 @@ from typing import Optional
 
 from langchain_core.tools import tool
 
-from . import jobs_api
-from .schemas import SUPPORTED_COUNTRIES, CountryCode
+from scout.agent.schemas import SUPPORTED_COUNTRIES, CountryCode
+from scout.tools import adzuna
 
 # Ways people name a whole country. Adzuna's `where` must be EMPTY for a country-wide search:
 # where="United Kingdom" returns 0 results, which would look like an empty market.
-_COUNTRY_NAMES = {name.casefold() for name in SUPPORTED_COUNTRIES.values()} | set(SUPPORTED_COUNTRIES) | {
+COUNTRY_NAMES = {name.casefold() for name in SUPPORTED_COUNTRIES.values()} | set(SUPPORTED_COUNTRIES) | {
     "uk", "great britain", "britain", "england", "usa", "u.s.", "u.s.a.", "america", "united states of america"}
 
 
-def _where_or_none(where: Optional[str]) -> Optional[str]:
+def where_or_none(where: Optional[str]) -> Optional[str]:
     """Argument validation: a country name in `where` means 'the whole country'."""
     cleaned = (where or "").strip()
-    if not cleaned or cleaned.casefold() in _COUNTRY_NAMES or cleaned.casefold() in {"remote", "anywhere"}:
+    if not cleaned or cleaned.casefold() in COUNTRY_NAMES or cleaned.casefold() in {"remote", "anywhere"}:
         return None
     return cleaned
 
@@ -57,7 +57,7 @@ def search_jobs(
     """
     pages = max(1, min(int(pages), 4))
     start_page = max(1, int(start_page))
-    where = _where_or_none(where)
+    where = where_or_none(where)
     # title_only: Adzuna's plain `what` also matches description text, which floods results
     # with off-topic ads (a "Data Engineer" ad that mentions analysts). Titles are what we want.
     params = {"title_only": what, "where": where, "max_days_old": max_days_old,
@@ -70,19 +70,19 @@ def search_jobs(
     has_more = False
     for page in range(start_page, start_page + pages):
         try:
-            data = jobs_api.fetch_page(country, page, params)
-        except jobs_api.JobsAPIError as exc:
+            data = adzuna.fetch_page(country, page, params)
+        except adzuna.JobsAPIError as exc:
             error = str(exc)
             break
         pages_read += 1
         last_page_seen = page
         total_available = max(total_available, int(data.get("count") or 0))
         results = data.get("results") or []
-        postings.extend(jobs_api.normalise(r, country) for r in results)
-        if len(results) < jobs_api.RESULTS_PER_PAGE:
+        postings.extend(adzuna.normalise(r, country) for r in results)
+        if len(results) < adzuna.RESULTS_PER_PAGE:
             break  # last page
     else:
-        has_more = total_available > last_page_seen * jobs_api.RESULTS_PER_PAGE
+        has_more = total_available > last_page_seen * adzuna.RESULTS_PER_PAGE
 
     titles = Counter(p["title"] for p in postings).most_common(5)
     summary = {

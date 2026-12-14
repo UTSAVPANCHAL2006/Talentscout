@@ -7,7 +7,7 @@ services:
     plan: free
     buildCommand: pip install -r requirements.txt
     # One process on purpose: paused runs live in this process's MemorySaver.
-    startCommand: uvicorn scout.server:api --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn scout.api.server:api --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health          # reads config only, makes no API calls
     envVars:
       - key: PYTHON_VERSION

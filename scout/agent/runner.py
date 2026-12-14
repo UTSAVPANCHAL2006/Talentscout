@@ -9,7 +9,7 @@ from typing import Any, Iterator
 
 from langgraph.types import Command
 
-from .config import get_settings
+from scout.config import get_settings
 
 NODE_LABELS = {
     "intake": "Reading the request",

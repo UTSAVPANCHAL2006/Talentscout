@@ -123,7 +123,7 @@ export default function Home() {
               )}
 
               {backendDown && (
-                <div className="card error">Backend not reachable yet. A sleeping free server takes about a minute to wake; this page keeps checking. Running locally? Start it with <code>uvicorn scout.server:api --port 8000</code></div>
+                <div className="card error">Backend not reachable yet. A sleeping free server takes about a minute to wake; this page keeps checking. Running locally? Start it with <code>uvicorn scout.api.server:api --port 8000</code></div>
               )}
 
               {!pause && !shown && (

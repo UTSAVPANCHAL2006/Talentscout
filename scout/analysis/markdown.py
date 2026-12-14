@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-_BADGE = {"High": "🟢 High", "Medium": "🟡 Medium", "Low": "⚪ Low"}
-_OUTLOOK = {"Favourable": "🟢 Favourable", "Competitive": "🟠 Competitive", "Hard to fill": "🔴 Hard to fill"}
+CONFIDENCE_BADGE = {"High": "🟢 High", "Medium": "🟡 Medium", "Low": "⚪ Low"}
+OUTLOOK_BADGE = {"Favourable": "🟢 Favourable", "Competitive": "🟠 Competitive", "Hard to fill": "🔴 Hard to fill"}
 
 
-def _money(x: float | None, ccy: str) -> str:
+def format_money(x: float | None, ccy: str) -> str:
     return "n/a" if x is None else f"{ccy} {x:,.0f}"
 
 
@@ -17,17 +17,17 @@ def render_markdown(b: dict) -> str:
            f"_Generated {b['generated_at']} from {notes['relevant_postings']} relevant postings "
            f"({notes['postings_fetched']} fetched) · model {notes['llm_model']}_", "",
            "## Summary", "", b["summary"], "",
-           f"## Hiring outlook: {_OUTLOOK.get(b['hiring_outlook']['rating'], b['hiring_outlook']['rating'])}", "",
+           f"## Hiring outlook: {OUTLOOK_BADGE.get(b['hiring_outlook']['rating'], b['hiring_outlook']['rating'])}", "",
            b["hiring_outlook"]["reason"], "", "## Insights", "",
            "| Confidence | Area | Finding | Postings |", "|---|---|---|---|"]
     for i in b["insights"]:
-        out.append(f"| {_BADGE[i['confidence']]} | {i['dimension']} | {i['finding']} | {i['postings_behind_it']} |")
+        out.append(f"| {CONFIDENCE_BADGE[i['confidence']]} | {i['dimension']} | {i['finding']} | {i['postings_behind_it']} |")
 
     out += ["", "## Recommendations", "", f"- **Job title:** {rec['suggested_job_title']}"]
     band = rec.get("salary_band")
     if band:
-        out.append(f"- **Salary band:** {_money(band['low'], band['currency'])} – "
-                   f"{_money(band['high'], band['currency'])} per year ({band['basis']})")
+        out.append(f"- **Salary band:** {format_money(band['low'], band['currency'])} – "
+                   f"{format_money(band['high'], band['currency'])} per year ({band['basis']})")
     else:
         out.append("- **Salary band:** not enough pay data")
     out += [f"  - {rec['salary_band_comment']}",
@@ -50,8 +50,8 @@ def render_markdown(b: dict) -> str:
     for key, label in (("disclosed", "Employer-disclosed"), ("adzuna_estimated", "Adzuna estimates")):
         d = sal.get(key)
         if d:
-            out.append(f"- {label}: median {_money(d['median'], sal['currency'])}, middle 50% "
-                       f"{_money(d['p25'], sal['currency'])} – {_money(d['p75'], sal['currency'])} (n={d['count']})")
+            out.append(f"- {label}: median {format_money(d['median'], sal['currency'])}, middle 50% "
+                       f"{format_money(d['p25'], sal['currency'])} – {format_money(d['p75'], sal['currency'])} (n={d['count']})")
     if sal.get("converted_with_static_fx"):
         out.append(f"- Converted from {sal['source_currency']} with static approximate FX rates.")
     if sal.get("periods_detected"):

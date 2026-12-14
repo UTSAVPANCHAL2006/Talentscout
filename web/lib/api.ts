@@ -1,10 +1,10 @@
-// All calls from the browser to the Python backend (scout/server.py) live in this file.
+// All calls from the browser to the Python backend (scout/api/server.py) live in this file.
 // By default they go to /api/* on this same site, and next.config.ts forwards them to the
 // backend (no CORS issues). NEXT_PUBLIC_API_URL can point at a backend on another origin.
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
-// ---------- Types: these mirror the Pydantic models in scout/schemas.py ----------
+// ---------- Types: these mirror the Pydantic models in scout/agent/schemas.py ----------
 
 export type Confidence = "High" | "Medium" | "Low";
 export type OutlookRating = "Favourable" | "Competitive" | "Hard to fill";

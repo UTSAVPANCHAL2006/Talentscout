@@ -13,14 +13,14 @@ from typing import Any
 
 import httpx
 
-from .config import get_settings
+from scout.config import get_settings
 
 BASE_URL = "https://api.adzuna.com/v1/api/jobs/{country}/search/{page}"
 RESULTS_PER_PAGE = 50
-_RETRYABLE = {429, 500, 502, 503, 504}
-_last_call = [0.0]
-_slot_lock = threading.Lock()
-_MIN_INTERVAL_S = 0.4  # stay well under Adzuna's free-tier rate limit
+RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+last_call_time = [0.0]
+call_lock = threading.Lock()
+MIN_GAP_SECONDS = 0.4  # stay well under Adzuna's free-tier rate limit
 
 
 class JobsAPIError(Exception):
@@ -44,9 +44,9 @@ def fetch_page(country: str, page: int, params: dict[str, Any]) -> dict[str, Any
 
     delay = 1.0
     for attempt in range(4):
-        with _slot_lock:  # parallel tool calls: reserve the next free slot, then request outside the lock
-            start = max(time.monotonic(), _last_call[0] + _MIN_INTERVAL_S)
-            _last_call[0] = start
+        with call_lock:  # parallel tool calls: reserve the next free slot, then request outside the lock
+            start = max(time.monotonic(), last_call_time[0] + MIN_GAP_SECONDS)
+            last_call_time[0] = start
         time.sleep(max(0.0, start - time.monotonic()))
         try:
             resp = httpx.get(url, params=query, timeout=s.http_timeout_s)
@@ -57,7 +57,7 @@ def fetch_page(country: str, page: int, params: dict[str, Any]) -> dict[str, Any
                 return resp.json()
             if resp.status_code in (401, 403):
                 raise JobsAPIError("Adzuna rejected the credentials (HTTP %d)" % resp.status_code, retryable=False)
-            if resp.status_code not in _RETRYABLE:
+            if resp.status_code not in RETRYABLE_STATUS:
                 raise JobsAPIError(f"Adzuna HTTP {resp.status_code}: {resp.text[:200]}", retryable=False)
             err = JobsAPIError(f"Adzuna HTTP {resp.status_code}")
             retry_after = resp.headers.get("Retry-After")
@@ -70,7 +70,7 @@ def fetch_page(country: str, page: int, params: dict[str, Any]) -> dict[str, Any
     raise JobsAPIError("unreachable")  # pragma: no cover
 
 
-class _TextOnly(HTMLParser):
+class TextOnlyParser(HTMLParser):
     """Collects the text of an HTML fragment (Adzuna wraps matches in <strong>)."""
 
     def __init__(self) -> None:
@@ -81,14 +81,14 @@ class _TextOnly(HTMLParser):
         self.parts.append(data)
 
 
-def _clean(text: str | None) -> str:
-    parser = _TextOnly()
+def html_to_text(text: str | None) -> str:
+    parser = TextOnlyParser()
     parser.feed(text or "")
     parser.close()
     return " ".join(" ".join(parser.parts).split())
 
 
-def _public_url(url: str | None) -> str | None:
+def strip_app_id(url: str | None) -> str | None:
     """Adzuna adds our App ID to every link (utm_source=<app id>); drop it so saved postings
     and sample files never expose account identifiers."""
     if not url:
@@ -98,7 +98,7 @@ def _public_url(url: str | None) -> str | None:
     return urlunsplit(parts._replace(query=urlencode(query)))
 
 
-def _num(x: Any) -> float | None:
+def to_number(x: Any) -> float | None:
     try:
         v = float(x)
     except (TypeError, ValueError):
@@ -111,24 +111,24 @@ def normalise(raw: dict[str, Any], country: str) -> dict[str, Any]:
     loc = raw.get("location") or {}
     return {
         "id": f"adzuna-{raw.get('id')}",
-        "title": _clean(raw.get("title")),
-        "company": _clean((raw.get("company") or {}).get("display_name")) or "Unknown",
-        "location": _clean(loc.get("display_name")),
+        "title": html_to_text(raw.get("title")),
+        "company": html_to_text((raw.get("company") or {}).get("display_name")) or "Unknown",
+        "location": html_to_text(loc.get("display_name")),
         "area": loc.get("area") or [],
-        "description": _clean(raw.get("description"))[:1500],
+        "description": html_to_text(raw.get("description"))[:1500],
         "created": raw.get("created"),
-        "salary_min": _num(raw.get("salary_min")),
-        "salary_max": _num(raw.get("salary_max")),
+        "salary_min": to_number(raw.get("salary_min")),
+        "salary_max": to_number(raw.get("salary_max")),
         # Adzuna fills salary with its own estimate when the ad has none; "1" marks that.
         "salary_is_predicted": str(raw.get("salary_is_predicted", "0")) == "1",
         "contract_time": raw.get("contract_time"),
         "category": (raw.get("category") or {}).get("label"),
-        "url": _public_url(raw.get("redirect_url")),
+        "url": strip_app_id(raw.get("redirect_url")),
         "country": country,
     }
 
 
-def _norm_key(text: str) -> str:
+def fingerprint_text(text: str) -> str:
     """Case- and punctuation-insensitive form used for the re-post fingerprint."""
     return " ".join("".join(c if c.isalnum() else " " for c in text.casefold()).split())
 
@@ -140,7 +140,7 @@ def dedupe(postings: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
     kept = []
     for p in postings:
         city = (p.get("location") or "").split(",")[0]
-        fp = (_norm_key(p.get("title", "")), _norm_key(p.get("company", "")), _norm_key(city))
+        fp = (fingerprint_text(p.get("title", "")), fingerprint_text(p.get("company", "")), fingerprint_text(city))
         if p["id"] in seen_ids or fp in seen_fp:
             continue
         seen_ids.add(p["id"])

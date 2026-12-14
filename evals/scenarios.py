@@ -25,7 +25,7 @@ MAX_PAUSES = 4  # safety net: a run that keeps asking is a failure
 
 
 def run_one(app, sc: dict) -> dict:
-    from scout import runner
+    from scout.agent import runner
 
     config = runner.new_thread()
     payload = runner.start_payload(sc["request"], sc.get("options"), "scenario-suite", False)
@@ -70,8 +70,8 @@ def check(result: dict, expect: dict) -> list[str]:
 def main() -> None:
     load_dotenv(Path.cwd() / ".env")
     from scout.config import get_settings, missing_config
-    from scout.graph import build_graph
-    from scout.memory import open_store
+    from scout.agent.graph import build_graph
+    from scout.agent.memory import open_store
 
     ap = argparse.ArgumentParser(description="Run end-to-end scenarios against the real APIs.")
     ap.add_argument("--only", help="Run only scenarios whose name contains this text")

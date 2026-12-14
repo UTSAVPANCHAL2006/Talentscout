@@ -3,7 +3,7 @@
 from langchain_core.runnables import RunnableLambda
 from pydantic import BaseModel
 
-from scout import llm
+from scout.llm import client
 
 
 class Answer(BaseModel):
@@ -32,47 +32,47 @@ DAILY = "429 RESOURCE_EXHAUSTED: Quota exceeded ... per day ... Please retry in 
 
 def test_exhausted_models_fall_through_the_chain(monkeypatch):
     main, second, third = Scripted(DAILY), Scripted(DAILY), Scripted()
-    monkeypatch.setattr(llm, "get_llm", lambda: main)
-    monkeypatch.setattr(llm, "get_fast_llm", lambda: main)
-    monkeypatch.setattr(llm, "get_fallback_llms", lambda: (second, third))
-    monkeypatch.setattr(llm, "_down_until", {})
-    assert llm.structured_call(Answer, []).text == "ok"
+    monkeypatch.setattr(client, "get_llm", lambda: main)
+    monkeypatch.setattr(client, "get_fast_llm", lambda: main)
+    monkeypatch.setattr(client, "get_fallback_llms", lambda: (second, third))
+    monkeypatch.setattr(client, "paused_until", {})
+    assert client.structured_call(Answer, []).text == "ok"
     assert (main.calls, second.calls, third.calls) == (1, 1, 1)  # a daily quota is not retried
-    llm.structured_call(Answer, [])                                  # next call skips spent models
+    client.structured_call(Answer, [])                                  # next call skips spent models
     assert (main.calls, second.calls, third.calls) == (1, 1, 2)
 
 
 def test_retry_after_is_read_from_the_provider_message():
-    assert llm._retry_after_s(RuntimeError(DAILY)) == 3 * 3600 + 10 * 60 + 5
-    assert llm._retry_after_s(RuntimeError("Please retry in 29.8s.")) == 29.8
+    assert client.retry_after_seconds(RuntimeError(DAILY)) == 3 * 3600 + 10 * 60 + 5
+    assert client.retry_after_seconds(RuntimeError("Please retry in 29.8s.")) == 29.8
 
 
 BUSY = "503 UNAVAILABLE: This model is currently experiencing high demand."
 
 
-def _chain(monkeypatch, main, *fallbacks):
-    monkeypatch.setattr(llm, "get_llm", lambda: main)
-    monkeypatch.setattr(llm, "get_fast_llm", lambda: main)
-    monkeypatch.setattr(llm, "get_fallback_llms", lambda: fallbacks)
-    monkeypatch.setattr(llm, "_down_until", {})
-    monkeypatch.setattr(llm.time, "sleep", lambda _s: None)
+def chain_models(monkeypatch, main, *fallbacks):
+    monkeypatch.setattr(client, "get_llm", lambda: main)
+    monkeypatch.setattr(client, "get_fast_llm", lambda: main)
+    monkeypatch.setattr(client, "get_fallback_llms", lambda: fallbacks)
+    monkeypatch.setattr(client, "paused_until", {})
+    monkeypatch.setattr(client.time, "sleep", lambda _s: None)
 
 
 def test_overloaded_model_is_left_after_one_failure_and_skipped_briefly(monkeypatch):
     main, second = Scripted(BUSY), Scripted()
-    _chain(monkeypatch, main, second)
-    assert llm.structured_call(Answer, []).text == "ok"
+    chain_models(monkeypatch, main, second)
+    assert client.structured_call(Answer, []).text == "ok"
     assert (main.calls, second.calls) == (1, 1)  # no second wait on a busy model
-    llm.structured_call(Answer, [])               # parallel/next calls go straight to the fallback
+    client.structured_call(Answer, [])               # parallel/next calls go straight to the fallback
     assert (main.calls, second.calls) == (1, 2)
 
 
 def test_overloaded_model_is_retried_when_it_is_the_only_one(monkeypatch):
     only = Scripted(BUSY)
-    _chain(monkeypatch, only)
+    chain_models(monkeypatch, only)
     try:
-        llm.structured_call(Answer, [])
-    except llm.LLMError:
+        client.structured_call(Answer, [])
+    except client.LLMError:
         pass
     assert only.calls == 4  # one retry, a second round after a short pause, then give up honestly
 
@@ -91,6 +91,6 @@ def test_all_models_busy_gets_a_second_round(monkeypatch):
                 return {"parsed": schema(text="ok"), "parsing_error": None}
             return RunnableLambda(run)
     main, second = BusyFor(1), BusyFor(2)   # round 1: every model busy
-    _chain(monkeypatch, main, second)
-    assert llm.structured_call(Answer, []).text == "ok"   # round 2 recovers instead of stopping the run
+    chain_models(monkeypatch, main, second)
+    assert client.structured_call(Answer, []).text == "ok"   # round 2 recovers instead of stopping the run
     assert (main.calls, second.calls) == (2, 2)

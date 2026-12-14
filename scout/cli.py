@@ -15,13 +15,13 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from .config import get_settings, missing_config  # noqa: E402
-from .graph import build_graph  # noqa: E402
-from .memory import open_store  # noqa: E402
-from . import runner  # noqa: E402
+from scout.agent import runner  # noqa: E402
+from scout.agent.graph import build_graph  # noqa: E402
+from scout.agent.memory import open_store  # noqa: E402
+from scout.config import get_settings, missing_config  # noqa: E402
 
 
-def _ask(prompt: str) -> str:
+def ask_user(prompt: str) -> str:
     print(prompt, end="", flush=True)
     line = sys.stdin.readline()
     if not sys.stdin.isatty():
@@ -64,13 +64,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\n⏸  The agent needs more detail (round {pause['round']}):")
             for amb in pause.get("ambiguities", []):
                 print(f"   - unclear: {amb}")
-            answers = {q: _ask(f"   ? {q}\n     > ") for q in pause["questions"]}
+            answers = {q: ask_user(f"   ? {q}\n     > ") for q in pause["questions"]}
             transcript += [f"## Clarifying questions (round {pause['round']})", ""]
             transcript += [f"- **Q:** {q}\n  **A:** {a}" for q, a in answers.items()] + [""]
             payload = runner.resume(answers)
         else:  # plan_review
             print("\n⏸  Proposed search plan:\n" + json.dumps(pause["plan"], indent=2))
-            raw = _ask("   Press Enter to approve, or type JSON edits (e.g. {\"max_days_old\": 60}):\n     > ")
+            raw = ask_user("   Press Enter to approve, or type JSON edits (e.g. {\"max_days_old\": 60}):\n     > ")
             decision = {"action": "approve"}
             if raw:
                 try:

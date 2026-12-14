@@ -1,8 +1,8 @@
 """All prompts in one place so they can be read and reviewed together."""
 
-from .schemas import SUPPORTED_COUNTRIES
+from scout.agent.schemas import SUPPORTED_COUNTRIES
 
-_COUNTRIES = ", ".join(f"{k}={v}" for k, v in SUPPORTED_COUNTRIES.items())
+COUNTRY_LIST = ", ".join(f"{k}={v}" for k, v in SUPPORTED_COUNTRIES.items())
 
 INTAKE = f"""You are the intake step of a talent-market research agent used by recruitment-marketing
 customer success managers. Read the hiring request and decide whether it is specific enough to
@@ -17,7 +17,7 @@ The request is CLEAR when both hold:
    If the user already says it is the whole area ("anywhere in", "across", "nationwide",
    "all of", "remote in <country>"), it is NOT ambiguous: location_scope="country" (or
    "region"), is_clear=true, and do not ask about cities.
-Supported countries (Adzuna codes): {_COUNTRIES}.
+Supported countries (Adzuna codes): {COUNTRY_LIST}.
 
 Never ask about things with sensible defaults: seniority defaults to "any", work mode to "any",
 currency to the local currency (or the user's remembered preference). Never ask more than 3

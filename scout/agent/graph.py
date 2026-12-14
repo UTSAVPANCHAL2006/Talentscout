@@ -17,8 +17,8 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.store.base import BaseStore
 from langgraph.store.memory import InMemoryStore
 
-from . import nodes
-from .state import ScoutState
+from scout.agent import nodes
+from scout.agent.state import ScoutState
 
 
 def build_graph(checkpointer: BaseCheckpointSaver | None = None, store: BaseStore | None = None):

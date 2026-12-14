@@ -8,9 +8,9 @@ import type { StartRunInput } from "@/lib/api";
 
 // Requests verified end to end on real data (evals/): clear, ambiguous (pauses), non-English market
 const EXAMPLES = ["Data Analyst, Bangalore", "Engineer, Texas", "Registered Nurse, London", "Chef, Paris"];
-// Every currency the agent can convert to (scout/analysis.py COUNTRY_CURRENCY / FX_PER_USD)
+// Every currency the agent can convert to (scout/analysis/metrics.py COUNTRY_CURRENCY / FX_PER_USD)
 const CURRENCIES = ["INR", "USD", "GBP", "EUR", "AUD", "CAD", "SGD", "NZD", "CHF", "PLN", "BRL", "MXN", "ZAR"];
-// Adzuna's 19 countries (scout/schemas.py SUPPORTED_COUNTRIES)
+// Adzuna's 19 countries (scout/agent/schemas.py SUPPORTED_COUNTRIES)
 const COUNTRIES = "India, US, UK, Canada, Australia, New Zealand, Singapore, South Africa, Germany, France, " +
   "Netherlands, Belgium, Austria, Switzerland, Italy, Spain, Poland, Brazil, Mexico";
 

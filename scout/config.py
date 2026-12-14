@@ -6,7 +6,7 @@ import os
 from dataclasses import dataclass, field
 
 
-def _int(name: str, default: int) -> int:
+def env_int(name: str, default: int) -> int:
     try:
         return int(os.getenv(name, default))
     except ValueError:
@@ -25,7 +25,7 @@ class Settings:
     # Smaller, faster model for the many per-posting extraction calls (empty = use the main model)
     fast_model: str = field(default_factory=lambda: os.getenv("FAST_MODEL", ""))
     # Client-side requests-per-minute cap per model (free tier Flash-Lite allows 15/min)
-    llm_rpm: int = field(default_factory=lambda: _int("LLM_RPM", 14))
+    llm_rpm: int = field(default_factory=lambda: env_int("LLM_RPM", 14))
 
     # Jobs API (Adzuna)
     adzuna_app_id: str = field(default_factory=lambda: os.getenv("ADZUNA_APP_ID", ""))
@@ -36,11 +36,11 @@ class Settings:
     max_clarify_rounds: int = 2          # ask, and ask once more if the answer was vague
     max_search_retries: int = 2          # broaden at most twice (assessment rule)
     max_tool_calls_per_round: int = 8    # cap on the fetch agent's tool calls in one round
-    batch_size: int = field(default_factory=lambda: _int("BATCH_SIZE", 20))
+    batch_size: int = field(default_factory=lambda: env_int("BATCH_SIZE", 20))
     # 3, measured: on the Gemini free tier 8 calls at once drew 503s/504s that each cost up to 20 s
     # (Software Engineer, Austin: 265 s at 8, 83 s at 3, with 43 vs 8 failed calls).
-    max_parallel_llm_calls: int = field(default_factory=lambda: _int("MAX_PARALLEL", 3))
-    max_postings_analysed: int = field(default_factory=lambda: _int("MAX_POSTINGS", 600))
+    max_parallel_llm_calls: int = field(default_factory=lambda: env_int("MAX_PARALLEL", 3))
+    max_postings_analysed: int = field(default_factory=lambda: env_int("MAX_POSTINGS", 600))
 
     # Long-term memory
     memory_db_path: str = field(default_factory=lambda: os.getenv("MEMORY_DB", ".scout_memory.db"))
@@ -50,7 +50,7 @@ def get_settings() -> Settings:
     return Settings()
 
 
-_PROVIDER_KEYS = {
+PROVIDER_KEYS = {
     "google_genai": ("GOOGLE_API_KEY", "GEMINI_API_KEY"),
     "anthropic": ("ANTHROPIC_API_KEY",),
     "openai": ("OPENAI_API_KEY",),
@@ -61,7 +61,7 @@ def missing_config() -> list[str]:
     """Human-readable list of settings that must be filled in .env before a run."""
     s = get_settings()
     missing = []
-    keys = _PROVIDER_KEYS.get(s.llm_provider, ())
+    keys = PROVIDER_KEYS.get(s.llm_provider, ())
     if keys and not any(os.getenv(k) for k in keys):
         missing.append(f"{keys[0]} (needed for LLM_PROVIDER={s.llm_provider})")
     if not s.adzuna_app_id:
