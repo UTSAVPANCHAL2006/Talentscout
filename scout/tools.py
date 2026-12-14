@@ -40,6 +40,7 @@ def search_jobs(
     max_days_old: int = 30,
     pages: int = 2,
     distance_km: Optional[int] = None,
+    start_page: int = 1,
 ) -> tuple[str, dict]:
     """Search live job postings on Adzuna.
 
@@ -51,8 +52,11 @@ def search_jobs(
         max_days_old: Only return postings newer than this many days.
         pages: Pages of 50 results to fetch (1-4). Use more pages to reach a larger target.
         distance_km: Search radius around `where` in km (optional).
+        start_page: First results page to read. To get MORE of a title already searched,
+            call again with start_page = the summary's next_start_page.
     """
     pages = max(1, min(int(pages), 4))
+    start_page = max(1, int(start_page))
     where = _where_or_none(where)
     # title_only: Adzuna's plain `what` also matches description text, which floods results
     # with off-topic ads (a "Data Engineer" ad that mentions analysts). Titles are what we want.
@@ -62,18 +66,23 @@ def search_jobs(
     total_available = 0
     error = None
     pages_read = 0
-    for page in range(1, pages + 1):
+    last_page_seen = start_page - 1
+    has_more = False
+    for page in range(start_page, start_page + pages):
         try:
             data = jobs_api.fetch_page(country, page, params)
         except jobs_api.JobsAPIError as exc:
             error = str(exc)
             break
         pages_read += 1
+        last_page_seen = page
         total_available = max(total_available, int(data.get("count") or 0))
         results = data.get("results") or []
         postings.extend(jobs_api.normalise(r, country) for r in results)
         if len(results) < jobs_api.RESULTS_PER_PAGE:
             break  # last page
+    else:
+        has_more = total_available > last_page_seen * jobs_api.RESULTS_PER_PAGE
 
     titles = Counter(p["title"] for p in postings).most_common(5)
     summary = {
@@ -81,6 +90,8 @@ def search_jobs(
         "returned": len(postings),
         "total_available_in_market": total_available,
         "pages_read": pages_read,
+        "more_available": has_more,
+        "next_start_page": last_page_seen + 1 if has_more else None,
         "sample_titles": [t for t, _ in titles],
         "error": error,
     }

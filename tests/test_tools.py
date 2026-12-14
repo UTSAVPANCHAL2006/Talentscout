@@ -14,3 +14,15 @@ def test_tool_drops_country_name_before_calling_the_api(fake_adzuna):
     content, artifact = search_jobs.func(what="Software Engineer", country="gb", where="United Kingdom", pages=1)
     assert fake_adzuna.calls[0]["where"] is None
     assert artifact["postings"] and "error" not in content.lower().replace('"error": null', "")
+
+
+def test_paging_reports_where_to_continue(fake_adzuna):
+    import json
+    content, artifact = search_jobs.func(what="Data Analyst", country="in", where="Bangalore", pages=1)
+    summary = json.loads(content)
+    if summary["more_available"]:
+        assert summary["next_start_page"] == 2
+        _, more = search_jobs.func(what="Data Analyst", country="in", where="Bangalore", pages=1, start_page=2)
+        assert fake_adzuna.calls[-1]["page"] == 2
+    else:
+        assert summary["next_start_page"] is None

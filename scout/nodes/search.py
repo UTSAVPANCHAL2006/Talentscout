@@ -29,7 +29,7 @@ def _call_tool(tool_call: dict) -> tuple[ToolMessage, dict]:
 def _search_key(args: dict) -> tuple:
     """Identity of a search, ignoring page count: used to skip repeated tool calls."""
     return (str(args.get("what", "")).strip().lower(), str(_where_or_none(args.get("where")) or "").lower(),
-            args.get("country"), args.get("max_days_old"), args.get("distance_km"))
+            args.get("country"), args.get("max_days_old"), args.get("distance_km"), int(args.get("start_page") or 1))
 
 
 def fetch_postings(state: ScoutState) -> dict:
@@ -60,7 +60,8 @@ def fetch_postings(state: ScoutState) -> dict:
         log_rows.append({"round": rnd, "args": args, "returned": len(art.get("postings", [])),
                          "total_available": art.get("total_available"), "error": art.get("error")})
 
-    for _ in range(6):  # agent loop: model -> tools -> model ...
+    nudged = False
+    for _ in range(8):  # agent loop: model -> tools -> model ...
         try:
             ai = model.invoke(messages)
         except Exception as exc:
@@ -68,6 +69,17 @@ def fetch_postings(state: ScoutState) -> dict:
             break
         messages.append(ai)
         if not ai.tool_calls:
+            # One reminder if the model stops well short of the target while more postings exist:
+            # the model still decides what to fetch, code only points at the gap.
+            have = len({p["id"] for p in existing + found})
+            if not nudged and calls < s.max_tool_calls_per_round and have < 0.8 * plan["target_postings"] \
+                    and total > have:
+                nudged = True
+                messages.append(HumanMessage(
+                    f"You have {have} unique postings; the target is {plan['target_postings']} and the market "
+                    f"reports {total}. Fetch more (use next_start_page on a productive title) or stop if the "
+                    "remaining results would be off-target."))
+                continue
             break
         for tc in ai.tool_calls:
             if calls >= s.max_tool_calls_per_round:
