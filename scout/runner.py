@@ -98,7 +98,7 @@ def describe(node: str, update: dict) -> str:
         return f"{label} #{br.get('batch_id')}: {len(br.get('signals', []))} postings"
     if node == "plan_search":
         p = update["plan"]
-        return f"{label}: {p['title_variants']} in {p.get('location') or p['country_code']}"
+        return f"{label}: {', '.join(p['title_variants'])} in {p.get('location') or p['country_code'].upper()}"
     return label
 
 
