@@ -1,0 +1,110 @@
+{
+ "_about": "End-to-end scenarios run against the real Adzuna API and LLM by `python -m scout.scenarios`. `answer` is typed at every clarifying pause. `expect` lists what must hold for the run to pass.",
+ "scenarios": [
+  {
+   "name": "clear request, India",
+   "request": "Data Analyst, Bangalore",
+   "expect": {
+    "pauses": 0,
+    "min_relevant": 20
+   }
+  },
+  {
+   "name": "large market, >200 postings (batched)",
+   "request": "Software Engineer, anywhere in the United Kingdom",
+   "expect": {
+    "pauses": 0,
+    "min_fetched": 201,
+    "currency": "GBP"
+   }
+  },
+  {
+   "name": "ambiguous role and region",
+   "request": "Engineer, Texas",
+   "answer": "Software engineer, in Austin",
+   "expect": {
+    "pauses_at_least": 1,
+    "min_relevant": 20
+   }
+  },
+  {
+   "name": "healthcare role, UK",
+   "request": "Registered Nurse, London",
+   "expect": {
+    "pauses": 0,
+    "min_relevant": 20,
+    "currency": "GBP"
+   }
+  },
+  {
+   "name": "tech role, Germany",
+   "request": "Backend Developer, Berlin",
+   "expect": {
+    "pauses": 0,
+    "min_relevant": 10,
+    "currency": "EUR"
+   }
+  },
+  {
+   "name": "sales role, Australia",
+   "request": "Sales Manager, Sydney",
+   "expect": {
+    "pauses": 0,
+    "min_relevant": 10,
+    "currency": "AUD"
+   }
+  },
+  {
+   "name": "vague role family",
+   "request": "Marketing, Mumbai",
+   "answer": "Digital marketing manager",
+   "expect": {
+    "pauses_at_least": 1,
+    "min_relevant": 5
+   }
+  },
+  {
+   "name": "unsupported country",
+   "request": "Software Engineer, Tokyo",
+   "answer": "Use Singapore instead",
+   "expect": {
+    "pauses_at_least": 1,
+    "currency": "SGD"
+   }
+  },
+  {
+   "name": "niche role, small market",
+   "request": "Underwater Welder, Pune",
+   "expect": {
+    "completes": true
+   }
+  },
+  {
+   "name": "remote work, country-wide",
+   "request": "Remote Python Developer in India",
+   "expect": {
+    "completes": true,
+    "currency": "INR"
+   }
+  },
+  {
+   "name": "nonsense input",
+   "request": "asdfgh qwerty",
+   "answer": "not sure",
+   "expect": {
+    "completes": true
+   }
+  },
+  {
+   "name": "user currency preference",
+   "request": "Data Scientist, Hyderabad",
+   "options": {
+    "currency": "USD"
+   },
+   "expect": {
+    "pauses": 0,
+    "currency": "USD"
+   }
+  }
+ ]
+}

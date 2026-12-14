@@ -1,0 +1,420 @@
+{
+ "_about": "Hand-labelled relevance set. Real Adzuna postings (Bangalore, Dec 2026) from a title search and a noisier keyword search. is_role = the posting is a Data Analyst job (any seniority). Grey-zone postings (data science analyst, clinical data analyst, BI engineer, analytics managers) were left out so the set measures clear-cut decisions. One label was corrected after review: a 'Sr. Data Analyst' title whose duties are procurement (Directed Buy) is not the role.",
+ "plan": {
+  "title_variants": [
+   "Data Analyst",
+   "Analytics Analyst",
+   "Reporting Analyst"
+  ],
+  "role_definition": "Analyses business data with SQL, spreadsheets and BI tools to produce reports, dashboards and insights for decision makers.",
+  "counts_as": [
+   "Data Analyst",
+   "Senior Data Analyst",
+   "Analytics Analyst",
+   "Reporting Analyst",
+   "Data & Insights Analyst"
+  ],
+  "does_not_count": [
+   "Business Analyst",
+   "Data Engineer",
+   "Data Scientist",
+   "Data Governance / Data Management Analyst",
+   "BI Developer",
+   "Analytics Manager"
+  ]
+ },
+ "postings": [
+  {
+   "id": "adzuna-5989802897",
+   "title": "Data & Analytics Engineer - AM",
+   "company": "BSR & Co",
+   "location": "Bangalore, Karnataka",
+   "description": "Description Job Description: IDMC CDI & CDQ Consultant (6 Years Experience) Design, develop, and deploy data integration and data quality solutions using Informatica IDMC Cloud Data Integration (CDI) and Cloud Data Quality (CDQ) Build and optimize mappings, taskflows, synchronization tasks, and data quality rules for real-time and batch data pipelines Develop and implement data profiling, cleansing, standardization, deduplication, and validation processes using CDQ capabilities Configure and ma…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5994548701",
+   "title": "Data Engineer - OTC",
+   "company": "Bridgestone Americas",
+   "location": "Bangalore, Karnataka",
+   "description": "Data Engineer (Databricks) Position Summary We are seeking a Data Engineer with hands-on Databricks experience to help design, build and maintain scalable data pipelines on our lakehouse platform. The ideal candidate combines practical data engineering skills (PySpark, SQL, pipeline orchestration and data quality) with a strong understanding of how data is consumed by analytics and BI teams. This role works closely with business stakeholders, analysts and platform teams to turn business require…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5996267859",
+   "title": "Data Engineer - Retail Data Factory, AVP",
+   "company": "Natwest Group",
+   "location": "Bangalore, Karnataka",
+   "description": "Join us as a Data Engineer We’re looking for someone to build effortless, digital first customer experiences to help simplify our organisation and keep our data safe and secure Day-to-day, you’ll develop innovative, data-driven solutions through data pipelines, modelling and ETL design while inspiring to be commercially successful through insights If you’re ready for a new challenge, and want to bring a competitive edge to your career profile by delivering streaming data ingestions, this could …",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5989786317",
+   "title": "Data Management Analyst",
+   "company": "Weekday",
+   "location": "Bangalore, Karnataka",
+   "description": "This role is for one of our clients Seniority level: Mid-Senior Level Min Experience: 5 years Location: Bengaluru, Karnataka, India JobType: full-time ₹12,00,000 - ₹18,00,000 a year This role is part of the Enterprise Data organization and is primarily focused on the overarching governance and architecture of all data across the enterprise. This position leads Bank initiatives that improve enterprise data quality, governance, reporting, and analytics at an advanced level of ability and technica…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5969966580",
+   "title": "Support Engineer, Merchant Support, Amazon Supply Chain Services",
+   "company": "Amazon",
+   "location": "Bangalore, Karnataka",
+   "description": "Description Amazon has spent years building one of the world's most efficient and optimized supply chains. The Amazon Supply Chain Services (ASCS) will build on that foundation and continue to innovate end-to-end supply chain capabilities. As a Support Engineer, you will work with our GTM, Operations, Tech and Product Teams to independently resolve customer issues and blockers by providing knowledgeable and responsive technical support. Key job responsibilities Our customers are large enterpris…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5978645684",
+   "title": "Product Owner - R01574147",
+   "company": "Brillio",
+   "location": "Bangalore, Karnataka",
+   "description": "Product Owner Primary Skills CSPO Specialization Product Management: Software Development Manager Job requirements Experience Range: With at least 5 years of experience in product management, including substantial experience in data product ownership within banking or financial services environments Key Responsibilities: 1. Drive the vision, strategy, and roadmap for enterprise data products, ensuring alignment with organizational data modernization priorities and business objectives 2. Identif…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5969568911",
+   "title": "Data Analyst",
+   "company": "Eurofins GSC IT DC",
+   "location": "Bangalore, Karnataka",
+   "description": "Job Description About Eurofins IT Solutions India Pvt Ltd Eurofins IT Solutions India Pvt Ltd (A CMMI Level 3 Company) is a 100% full owned subsidiary of Eurofins. This young captive centre located in Bangalore was established in 2012 to be the largest IT Solutions group within Eurofins to cater to all the internal IT business needs. The primary focus of the IT Solutions group is to develop the next generation LIMS (Lab Information Management System), customer portals, e-commerce solutions, ERP…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5983734064",
+   "title": "Data Analyst",
+   "company": "Smiths Detection",
+   "location": "Bangalore, Karnataka",
+   "description": "Job Description Duties: Power BI Development Develop interactive, user-friendly dashboards and reports in Power BI Build effective data models using DAX and Power Query Maintain version control and documentation of dashboards Maintain / Troubleshoot existing Power BI reports/dashboards and making necessary arrangements for data refresh as per required frequencies. SQL & Data Handling Write and optimize SQL queries for data extraction, transformation, and validation Perform data validation and q…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5980688134",
+   "title": "JR-214790 QA Automation Engineer Middle",
+   "company": "Customertimes",
+   "location": "Bangalore, Karnataka",
+   "description": "Job Description: Hello, our name is Customertimes, but you can call us CT. We are a global digital engineering, product development, and technology consulting company. Headquartered in New York, we have a team of 1000 experts working across 65 countries. About this job: We are seeking a QA Engineer with a strong foundation in functional testing and growing automation capabilities to join our analytics product team. You will own end-to-end quality for an NLP-enabled analytics platform — validati…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5986177203",
+   "title": "(Senior) Data Analyst",
+   "company": "Euromonitor",
+   "location": "Bangalore, Karnataka",
+   "description": "About Euromonitor Euromonitor International leads the world in data analytics and research into markets, industries, economies and consumers. We provide truly global insight and data on thousands of products and services; we are the first destination for organisations seeking growth. With our guidance, our clients can make bold, strategic decisions with confidence. Overview of the role The Analytics team is currently looking for a data analyst and programmer to work on improving Analytics proce…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5965868416",
+   "title": "Support Engineer III, AMC, Ad-Tech Solutions",
+   "company": "ADCI - Karnataka",
+   "location": "Bangalore, Karnataka",
+   "description": "Amazon Marketing Cloud (AMC) is a new secure, privacy-safe, and dedicated cloud-based environment in which advertisers can easily perform analytics across multiple, pseudonymized data sets to generate insights. Inputs can include an advertiser’s own data sets, as well as their Amazon Advertising campaign events, such as impressions, clicks, and conversions. AMC enables advertisers to perform campaign measurement, audience refinement, supply optimization, and more, enabling advertisers to make m…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5983333533",
+   "title": "DATA ANALYST L3",
+   "company": "Wipro",
+   "location": "Bangalore, Karnataka",
+   "description": "Job description: Job Description Role Purpose The purpose of this role is to interpret data and turn into information (reports, dashboards, interactive visualizations etc) which can offer ways to improve a business, thus affecting business decisions. ͏ Do 1. Managing the technical scope of the project in line with the requirements at all stages a. Gather information from various sources (data warehouses, database, data integration and modelling) and interpret patterns and trends b. Develop reco…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5991347456",
+   "title": "Consultant - Environmental",
+   "company": "WSP",
+   "location": "Bangalore, Karnataka",
+   "description": "Description WSP's Global Capability Center (GCC) is seeking an Environmental Data Analyst to join our Earth & Environment team in GCC India, supporting Site Investigation & Remediation projects across US Earth & Environment business. This role is ideally suited for an environmental, geoscience, data, or GIS professional who enjoys working with complex datasets and wants to build expertise in contaminated-site investigation, groundwater monitoring, remediation, and environmental data management.…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5979867013",
+   "title": "Lead Data Management Analyst(UR Regulatory Reporting) - R01571480",
+   "company": "Brillio",
+   "location": "Bangalore, Karnataka",
+   "description": "Lead Data Management analyst Experience on enterprise data warehousing Understands the ecosystem, controls to apply US Banking experience mandatory Data Profiling, Validation, Mapping and can speak to internal stakeholders SQL skills to profile data, performing trend analysis, providing inputs to business based on data Primary Skills Data Profiling, Lineage, source to target mapping, validation SQL US Regulatory reporting EDW Banking domain Specialization Lead Data Management Analyst Job requir…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5993596793",
+   "title": "Data Operation Analyst",
+   "company": "Acme Services Private Limited",
+   "location": "Richmond Town, Bangalore",
+   "description": "Job Description: Develop, maintain, and monitor data pipelines using Python and SQL. Perform ETL/ELT operations, including data extraction, transformation, and loading. Integrate data from multiple sources into databases and cloud platforms. Perform data cleansing, validation, and quality checks. Write and optimize SQL queries for efficient data processing. Monitor data workflows, identify failures, and troubleshoot pipeline issues. Automate repetitive data processing tasks using Python scripts…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5994548741",
+   "title": "Senior Data Analyst",
+   "company": "7-Eleven Global Solution Center – India",
+   "location": "Bangalore, Karnataka",
+   "description": "Role Description Why Join 7-Eleven Global Solution Center? When you join us, you'll embrace ownership as teams within specific product areas take responsibility for end-to-end solution delivery, supporting local teams and integrating new digital assets. Challenge yourself by contributing to products deployed across our extensive network of convenience stores, processing over a billion transactions annually. Build solutions for scale, addressing the diverse needs of our 84,000 stores in 19 count…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-6000804540",
+   "title": "Data Analyst",
+   "company": "Insight Global",
+   "location": "Bangalore, Karnataka",
+   "description": "Job Description Skills and Requirements We are a company committed to creating diverse and inclusive environments where people can bring their full, authentic selves to work every day. We are an equal employment opportunity/affirmative action employer that believes everyone matters. Qualified candidates will receive consideration for employment without regard to race, color, ethnicity, religion, sex (including pregnancy), sexual orientation, gender identity and expression, marital status, natio…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5989783492",
+   "title": "Data Analyst",
+   "company": "India’s first online school",
+   "location": "Bangalore, Karnataka",
+   "description": "Job Title: Data Analyst Location: Onsite - Bengaluru, Karnataka Employment Type: Full-Time Experience: 2-4 years in a data analyst role About Us 21K School is an India-born, globally oriented online school delivering personalised and technology-enabled education to 7,500 students across 70 countries. We believe quality education should not be constrained by geography. Our model brings together academic excellence, innovative technology, and strong parent engagement to create a flexible, learner…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5964782207",
+   "title": "Finance and Strategy Data Analyst",
+   "company": "Stripe",
+   "location": "Bangalore, Karnataka",
+   "description": "Who we are About Stripe Stripe is a financial infrastructure platform for businesses. Millions of companies—from the world’s largest enterprises to the most ambitious startups—use Stripe to accept payments, grow their revenue, and accelerate new business opportunities. Our mission is to increase the GDP of the internet, and we have a staggering amount of work ahead. That means you have an unprecedented opportunity to put the global economy within everyone’s reach while doing the most important …",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-6002220974",
+   "title": "Data Analyst",
+   "company": "Target",
+   "location": "Bangalore, Karnataka",
+   "description": "About the Role Join the Data Analytics (DA) team at TII across domains such as Marketing and Digital, Merchandising, Supply Chain and Logistics, Store Operations, Finance and more . Here you'll collaborate with business leaders to turn data into insights that drive strategic decisions. You'll be part of a fast-moving, high-impact environment focused on leveraging business intelligence and advanced analytics to solve real-world problems. This role combines technical expertise with business under…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5999938052",
+   "title": "Senior Finance Operations Specialist",
+   "company": "CSC",
+   "location": "Bangalore, Karnataka",
+   "description": "Description Titel: Senior Finance Operation Specialist Location: Bangalore Shift timing: 12:30PM – 9:30PM IST Experience: 9 – 12 Years Introduction to the job: CSC is looking for a Senior Data Analyst who is driven by innovation with a desire to make a difference. We’re seeking clever, dedicated developers who enjoy what they do, like working with teams, and searching for new ideas, someone who can appropriately apply technology to solve problems and provide services to our clients. The primary…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5990725079",
+   "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+   "company": "Amazon",
+   "location": "Bangalore, Karnataka",
+   "description": "Description Amazon is an E-commerce and Cloud Computing company with headquarters in Seattle, Washington. Since 1995, Amazon has focused on being \"the world's most customer centric company.\" Our customers are worldwide, and include not just consumers, but also our sellers and vendors (selling partners). World-class retail brands and individual sellers increase their sales and reach new customers by leveraging the power of the Amazon e-commerce platform. To meet our selling partners' needs, our …",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5987233012",
+   "title": "Sr. Data Analyst",
+   "company": "Time Hack Consulting",
+   "location": "Bangalore, Karnataka",
+   "description": "Key responsibilities • Own the Expected Credit Loss (ECL) computation and reporting process under Ind AS 109 including staging, PD, LGD and EAD inputs, and monthly / quarterly provisioning numbers. • Prepare ECL and portfolio reports for Finance, Risk, Auditors and Management; support statutory audits and regulatory reviews with clear documentation. • Track portfolio health across products – vintage curves, roll rates, delinquency buckets, collections efficiency and early warning signals. • Bui…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5986169743",
+   "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+   "company": "ADCI - Karnataka",
+   "location": "Bangalore, Karnataka",
+   "description": "Amazon is an E-commerce and Cloud Computing company with headquarters in Seattle, Washington. Since 1995, Amazon has focused on being “the world’s most customer centric company.” Our customers are worldwide, and include not just consumers, but also our sellers and vendors (selling partners). World-class retail brands and individual sellers increase their sales and reach new customers by leveraging the power of the Amazon e-commerce platform. To meet our selling partners’ needs, our smart, diver…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5990723811",
+   "title": "Senior Data Analyst",
+   "company": "Epsilon",
+   "location": "Ramakrishna Hegde Nagar, Bangalore",
+   "description": "Overview About Business Unit: The Automotive Practice at Epsilon is a rapidly growing team, driving growth for major players in the automotive industry - from Original Equipment Manufacturers (OEMs) to dealerships across North America. Part of a 1,600-member multinational team, the practice provides the automotive world's largest service reminder platform, alongside agency services and digital media solutions. A leader in the automotive space, the team supports over 50% of auto dealerships in N…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5987462482",
+   "title": "Senior Data Analyst",
+   "company": "Target",
+   "location": "Bangalore, Karnataka",
+   "description": "About us Target is an iconic brand, a Fortune 50 company and one of America's leading retailers. Fueling the continued success of one of the world's most beloved and recognized brands is a distinctly capable, creative, and innovative Marketing organization. Target Marketing is known for inspiring and surprising guests, and for connecting them to the products and experiences they expect and deserve. We bring together deep guest understanding, brand stewardship, and data-led decision-making to de…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5996474932",
+   "title": "Data Modeller",
+   "company": "Kadel Labs",
+   "location": "Richmond Town, Bangalore",
+   "description": "About Kadel Labs: Kadel Labs is a leading IT services company delivering top-quality technology solutions since 2017, focused on enhancing business operations and productivity through tailored, scalable, and future-ready solutions. With deep domain expertise and a commitment to innovation, we help businesses stay ahead of technological trends. As a CMMI Level 3 and ISO 27001:2022 certified company, we ensure best-in-class process maturity and information security, enabling organizations to achi…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5978634946",
+   "title": "Data Management Financial Controller-Analyst",
+   "company": "JPMorganChase",
+   "location": "Bangalore, Karnataka",
+   "description": "Description You are a strategic thinker passionate about driving solutions in data management, and you have found the right team. Regulatory reporting depends on trusted data, and this team scans, identifies, and remediates data quality issues across trading and banking book transactions and positions that support submissions to regulators and central banks worldwide. You will take pride in daily sign-off of complete and accurate data, balancing tactical adjustments with root-cause remediation …",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5994272064",
+   "title": "ANALYST DATA & INSIGHTS",
+   "company": "TE Connectivity",
+   "location": "Bangalore, Karnataka",
+   "description": "ANALYST DATA & INSIGHTS Posting Start Date: 12/7/26 At TE, you will unleash your potential working with people from diverse backgrounds and industries to create a safer, sustainable and more connected world. Job Description: Job Overview We are seeking a strategic thinker, analytical storyteller, and trusted advisor to join our Industrial BU. This role is ideal for an analytics professional who combines technical expertise with strong business acumen and can transform complex data into actionab…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5988271203",
+   "title": "Senior Data Governance Analyst",
+   "company": "Finastra Technology",
+   "location": "Bangalore, Karnataka",
+   "description": "Who are we? At Finastra, we’re a global leader in financial services software, dedicated to expanding access to financial services and shaping what’s next for the industry. Our technology powers mission‑critical solutions across Lending, Payments and Universal Banking, supporting over 7,000 customers, including 80% of the world’s top 50 banks, in more than 110 countries. Who we are? At Finastra, we’re a global leader in financial services software, dedicated to expanding access to financial ser…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-6000814523",
+   "title": "Sr. Data Analyst",
+   "company": "Stanley Black and Decker",
+   "location": "Koramangala, Bangalore",
+   "description": "Pune, Pune District, Maharashtra, India Koramangala, Bengaluru South, Bangalore Urban District, Karnataka, India Full time REQ-1000053778 POSITION SUMMARY The Directed Buy Sr Analyst leads and executes directed buy programs across the supply chain, ensuring alignment between OEM/brand requirements, supplier capabilities, and internal procurement strategies. This role is the primary liaison between commodity teams, engineering, operations, and external suppliers - driving cost, quality, and deli…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5970531286",
+   "title": "Senior Data Analyst",
+   "company": "Noora Health",
+   "location": "Indiranagar, Bangalore",
+   "description": "WHO WE ARE Noora Health India Private Limited is a key partner in Noora Health’s mission is to improve outcomes and strengthen health systems by equipping family caregivers with the skills they need to care for their loved ones. They develop content, technology platforms, new products, and strengthen other operational functions that support the scale and impact of Noora Health’s programs. Founded in 2014, Noora Health turns hospital hallways and waiting rooms into classrooms by tapping into the…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5971227393",
+   "title": "Support Engineer, Global Solutions & Risk Compliance (GSRC)",
+   "company": "Amazon",
+   "location": "Bangalore, Karnataka",
+   "description": "Description Amazon is an E-commerce and Cloud Computing company with headquarters in Seattle, Washington. Since 1995, Amazon has focused on being \"the world's most customer centric company.\" Our customers are worldwide, and include not just consumers, but also our sellers and vendors (selling partners). World-class retail brands and individual sellers increase their sales and reach new customers by leveraging the power of the Amazon e-commerce platform. To meet our selling partners' needs, our …",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5970566955",
+   "title": "Senior Manager Analytics",
+   "company": "Sigmoid",
+   "location": "Bangalore, Karnataka",
+   "description": "Sigmoid Analytics is a leading Data solutions company backed by Sequoia Capital. We oﬀer best in- end-to-end data value chain spanning across Data Science, Data Engineering and Data Ops. With data and technology at the core of our solutions, we are solving some of the toughest problems out there. Our culture is modelled around expertise and mutual respect with a team first mindset. You’ll work with teams that push the boundaries of what-is-possible and build solutions that energize and inspire.…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-6000805227",
+   "title": "Data Analyst",
+   "company": "Kyndryl",
+   "location": "Bangalore, Karnataka",
+   "description": "Your role We are looking for a Data Analyst with expertise in Risk Analytics, Credit Risk, Data Analytics, and Automation. The role involves analyzing large datasets, developing risk controls, supporting regulatory reporting, automating workflows, and generating actionable insights using SQL, PL/SQL, Python, SAS, PySpark, and cloud-based data platforms. What will you do * Participate in functional requirements analysis and provide precise knowledge on data modeling. * Explore data sources, comp…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5988869393",
+   "title": "Senior Data Analyst",
+   "company": "Eurofins GSC IT DC",
+   "location": "Bangalore, Karnataka",
+   "description": "Job Description Data, Analytics, AI & Digital Solutions Specialist Experience: 7–10 Years Core Expertise: Data Analytics, Business Intelligence, AI, Application Development and Intelligent Automation Role Overview We are looking for a technology-driven professional with strong expertise in Data Analytics, Artificial Intelligence and Digital Solutions to support business functions and leadership in developing data-driven solutions, intelligent applications and actionable business insights. The i…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5989807319",
+   "title": "Technical Business Analyst – Data & Digital",
+   "company": "Resmed",
+   "location": "Bangalore, Karnataka",
+   "description": "Why Join Resmed At Resmed, your work helps enable better customer experiences, smarter decision-making, and more effective digital and marketing capabilities across a global organisation. You’ll collaborate with teams spanning Marketing, Data, Product, Analytics, and Technology while contributing to enterprise-scale initiatives that drive innovation, operational excellence, and business performance. If you enjoy solving complex problems, working with data, and helping organisations maximise the…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5983568755",
+   "title": "Product Owner II",
+   "company": "Allegis Global Solutions",
+   "location": "Bangalore, Karnataka",
+   "description": "Job Description Overview The Product Owner II, Business Intelligence partners with business stakeholders and subject matter experts to identify business needs, evaluate opportunities, and validate data and product solutions. This role independently leads defined discovery and onboarding activities, analyzes stakeholder feedback and product insights, and translates findings into clear requirements, recommendations, and measures of success. Working in collaboration with Product Managers, Product …",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5996255177",
+   "title": "Salesforce Data & Reporting Analyst",
+   "company": "Cushman & Wakefield",
+   "location": "Bangalore, Karnataka",
+   "description": "Job Title Salesforce Data & Reporting Analyst Job Description Summary The Salesforce Data & Reporting Lead will operate within the Global Enterprise Delivery & CRM team. This role is responsible for the end-to-end delivery of Salesforce data, reporting, and analytics across the EMEA region, ensuring business and project requirements are met in line with global standards. The role will work closely with the Product Owners, Data & Analytics teams and regional business stakeholders to ensure the o…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5983007075",
+   "title": "System Integration Analyst (7 years Azure Logic Apps/ Oracle EBS/Fusion)",
+   "company": "atkinsrealis",
+   "location": "Bangalore, Karnataka",
+   "description": "Overview Be a trusted Data Integration Analyst in our global ERP implementation team Are you ready to play a key role in expanding OneERP by delivering reliable, well-governed integrations across a global ERP ecosystem Join our IT Services organisation, where structured delivery, strong collaboration, and technical excellence enable successful ERP deployments and smooth transitions into steady-state operations. In this role, you will be recognised as a hands-on Data Integration Analyst within t…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5991319463",
+   "title": "Data Analyst- Finance",
+   "company": "Paytm",
+   "location": "Bangalore, Karnataka",
+   "description": "About Paytm Paytm is India's leading mobile payments and financial services distribution company. As a pioneer of the mobile QR payments revolution in India, Paytm builds technologies that help small businesses with payments and commerce. Our mission is to serve half a billion Indians and bring them into the mainstream economy through technology. About the Role We are looking for a Data Analyst with prior experience in a Finance team to analyze financial data, track payments performance, and au…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5990725273",
+   "title": "Risk Analyst II, Account Integrity",
+   "company": "Amazon",
+   "location": "Bangalore, Karnataka",
+   "description": "Description Amazon's Account Integrity Team (AIT) within Buyer Risk Prevention (BRP) protects hundreds of millions of customers by identifying and stopping fraudulent activity before it causes harm. The Risk Mining function is where human ingenuity meets machine learning - our team detects emerging modus operandi (MOs) that automated systems alone can't catch, and feeds those signals back into scalable upstream defenses. Nowhere is that fight sharper than in Anti-Automation, where we go head-to…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5987835937",
+   "title": "Data Management Analyst",
+   "company": "Weekday AI",
+   "location": "Bangalore, Karnataka",
+   "description": "This role is for one of Weekday’s clients Min Experience: 5 years Location: Bengaluru, Karnataka, India JobType: full-time This role is part of the Enterprise Data organization and is primarily focused on the overarching governance and architecture of all data across the enterprise. This position leads Bank initiatives that improve enterprise data quality, governance, reporting, and analytics at an advanced level of ability and technical expertise. Drives positive change across the Bank through…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-6001449747",
+   "title": "Sr. Specialist, Data & AI Forward Deployed Engineer",
+   "company": "ADTM Adenza Technology de Mexico S de RL de CV",
+   "location": "Bangalore, Karnataka",
+   "description": "Nasdaq Technology is looking for a passionate Senior Software Developer Specialist with a focus on software development, to join the Bangalore technology center in India. If Innovation and effectiveness drive you forward this is the place for you! Nasdaq Technology is looking for a passionate Sr. Specialist, Data & AI Forward Deployed Engineer to join our Bangalore technology center in India. In this hands-on role, you will identify high-value opportunities and build scalable Data & AI solution…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5988259882",
+   "title": "Business Analyst",
+   "company": "India’s first online school",
+   "location": "Bangalore, Karnataka",
+   "description": "Job Title: Business Analyst Location: Onsite – Bengaluru, Karnataka Employment Type: Full-Time Experience: 3–5 years in business analytics, strategy/ops analytics, product analytics or consulting About Us 21K School is an India-born, globally oriented online school delivering personalised and technology-enabled education to 7,500 students across 70 countries. We believe quality education should not be constrained by geography. Our model brings together academic excellence, innovative technology…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-5993356835",
+   "title": "Senior Data Analyst, Ingredients (6 Months Fixed Contract)",
+   "company": "Euromonitor",
+   "location": "Bangalore, Karnataka",
+   "description": "About Euromonitor Euromonitor International leads the world in data analytics and research into markets, industries, economies and consumers. We provide truly global insight and data on thousands of products and services; we are the first destination for organisations seeking growth. With our guidance, our clients can make bold, strategic decisions with confidence. Overview of the role We are hiring a Senior Data Analyst (6 months contract) to support the build and evolution of Euromonitor’s In…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5983333916",
+   "title": "Data Management Analyst (EMEA Time Zone)",
+   "company": "Qualcomm",
+   "location": "Bangalore, Karnataka",
+   "description": "Company Qualcomm India Private Limited Job Area Human Resources Group, Human Resources Group > HR Management Systems General Summary Data Management Analyst Job Summary The Data management Administrator is responsible for the creation, maintenance, governance, and lifecycle management of workforce within Workday. This role serves as the primary administrator for all kinds of employee data management in Workday including position management processes and acts as the operational liaison between b…",
+   "is_role": false
+  },
+  {
+   "id": "adzuna-6001429083",
+   "title": "Senior Analyst/Associate - Data Analyst",
+   "company": "Future Standard",
+   "location": "Bangalore, Karnataka",
+   "description": "About Future Standard Future Standard (formerly FS Investments) is an alternative asset manager dedicated to delivering attractive returns across private equity, private credit and real estate. Following its 2023 acquisition of Portfolio Advisors, FS now manages over $86 billion for both institutional and wealth management clients around the world, drawing on 30 years of experience and operating across nine global offices. The firm’s investment professionals manage a wide range of differentiate…",
+   "is_role": true
+  },
+  {
+   "id": "adzuna-5999963941",
+   "title": "Data Governance Lead - Workforce Intelligence (HR)",
+   "company": "Novo Nordisk",
+   "location": "Bangalore, Karnataka",
+   "description": "Company: Novo Global Business Services (GBS) Your impact begins here As Data Governance Lead in Workforce Intelligence, you will build the trusted data foundation that people decisions at Novo rely on. You will turn data from HR, recruiting and learning systems into reliable, well-defined data products that analysts, data scientists and AI teams can use with confidence. By setting clear metrics, quality standards and safe access to sensitive employee information, you help colleagues act on the …",
+   "is_role": false
+  }
+ ]
+}
