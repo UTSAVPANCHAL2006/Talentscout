@@ -71,7 +71,7 @@ graph TD
 - **The tool returns `content_and_artifact`.** The model sees a short JSON summary (count, sample titles, errors) while the full postings go into graph state as the tool's artifact. Hundreds of descriptions never pass through the fetch model's context.
 - **Deterministic broadening.** Retries are predictable and explainable: retry 1 doubles the date window and adds a 50 km radius. Retry 2 searches the whole country.
 - **Confidence thresholds:** **High** ≥ 30 postings, **Medium** 10–29, **Low** < 10. Below 10 postings, one or two unusual ads can swing a median. From 30 up, the middle-50% range is reasonably stable.
-- **Salary handling.** Adzuna fills missing salaries with its own estimate (`salary_is_predicted=1`). Those are kept **separate** from employer-disclosed pay and are only used for the band when fewer than 3 employers disclose pay. Pay written in the ad ("12–18 LPA", "$45/hr") is read by the LLM with its period and annualised. Otherwise Adzuna's salary fields are used, and Adzuna reports those as annual. Implausible values are dropped and counted.
+- **Salary handling.** Adzuna fills missing salaries with its own estimate (`salary_is_predicted=1`). Those are kept **separate** from employer-disclosed pay. A band needs at least 5 figures. Employer-disclosed pay is used first; Adzuna estimates are the fallback. With fewer figures than that, the brief publishes no range and says why. Pay written in the ad ("12–18 LPA", "$45/hr") is read by the LLM with its period and annualised. Otherwise Adzuna's salary fields are used, and Adzuna reports those as annual. Implausible values are dropped and counted.
 - **Hiring outlook.** Postings measure demand, not candidate supply. The outlook reasons from demand intensity (volume, recency, number of employers) and how specialised the skills are, and the prompt says so.
 
 ## Requirements checklist
@@ -137,14 +137,17 @@ The CLI asks clarifying questions in the terminal. With `--out` it saves `brief.
 pytest -q
 ```
 
-20 offline tests use a scripted fake LLM and a fake Adzuna API (`tests/conftest.py`), so they need no keys. They cover:
+27 offline tests use a scripted fake LLM and a fake Adzuna API (`tests/conftest.py`), so they need no keys. They cover:
 
 - the clear path, the clarifying pause and resume, and a vague answer causing a second round;
 - plan editing, and broadening capped at two retries, where a broadened round classifies only the new postings;
 - more than 100 postings batched in parallel, and relevance coming from the classifier;
 - the jobs API being down, and a failing classifier being reported rather than guessed;
 - currency memory across runs, and a country's default currency **not** being remembered;
-- pay annualisation, numeric grounding, and the HTTP API.
+- pay annualisation, numeric grounding, and merging employer spellings ("Oracle" and "Oracle Corporation");
+- honest stops: the LLM fully down, a nonsense request, or a location outside the supported countries end in a brief that says nothing was searched, never in a guessed market;
+- tool argument validation (a country name as `where`) and paging;
+- the HTTP API: background runs, polling, both pauses and error reporting.
 
 ### Evaluating against real data (uses API quota)
 
@@ -186,7 +189,7 @@ scout/
   render.py     brief → Markdown
   runner.py     start / resume helpers shared by CLI and API
   cli.py        terminal interface
-  server.py     FastAPI for the web UI
+  server.py     FastAPI for the web UI (runs execute in the background; the UI polls live steps)
 web/            Next.js UI
 tests/          offline tests
 samples/        two real runs

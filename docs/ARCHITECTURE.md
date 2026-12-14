@@ -82,6 +82,10 @@ Key design decisions:
 | LLM 429 | Reads the provider's "retry in Ns": a per-minute limit means wait and retry the same model; a daily quota means the model is skipped until it resets (circuit breaker) and the fallback answers | `llm.structured_call` |
 | LLM fully down at intake | No guessing of role or country: the graph goes straight to a brief that says the model was unavailable and that nothing was searched | `route_after_intake`, `brief._no_search_brief` |
 | Location outside Adzuna's countries, never resolved | After the clarifying rounds the run stops with a brief that lists the supported countries, instead of searching some other country | `route_after_intake` |
+| Nonsense request, or "not sure" to every question | The intake model flags `role_known` / `location_known`. After the clarifying rounds the run stops honestly instead of inventing a role or a city | `RequestAssessment`, `route_after_intake` |
+| Model stops fetching below the target | One reminder states the gap (have vs target vs market size); the tool reports `next_start_page` so the model can page deeper | `fetch_postings`, `search_jobs` |
+| Thin pay data | No band from fewer than 5 figures; the no-band advice is written by code, not the model | `analysis.MIN_PAY_SAMPLE`, `write_brief` |
+| Same employer under two spellings | Legal-form suffixes removed before counting ("Oracle Corporation" = "Oracle") | `analysis.employer_key` |
 | Country name passed as a city (`where="United Kingdom"` returns 0) | Tool argument validation turns a country name into a country-wide search | `tools._where_or_none` |
 | Network advertises IPv6 but cannot route it (30 s stall per call) | IPv4 addresses are tried first | `netfix.py` |
 
