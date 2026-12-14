@@ -47,7 +47,7 @@ _lock = threading.Lock()
 api = FastAPI(title="Talent Market Scout API")
 api.add_middleware(
     CORSMiddleware,
-    allow_origins=os.getenv("FRONTEND_ORIGINS", "http://localhost:3000").split(","),
+    allow_origins=os.getenv("FRONTEND_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(","),
     allow_methods=["*"], allow_headers=["*"],
 )
 

@@ -4,6 +4,7 @@ deterministic broadening when too few postings are the target role."""
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.types import Send
@@ -81,20 +82,25 @@ def fetch_postings(state: ScoutState) -> dict:
                     "remaining results would be off-target."))
                 continue
             break
+        replies: dict[str, ToolMessage] = {}
+        to_run = []
         for tc in ai.tool_calls:
-            if calls >= s.max_tool_calls_per_round:
-                messages.append(ToolMessage("Tool budget for this round is used up. Stop.", tool_call_id=tc["id"]))
-                continue
             key = _search_key(tc.get("args", {}))
-            if key in done_before:
-                messages.append(ToolMessage("Skipped: this exact search was already made. Try another title or stop.",
-                                            tool_call_id=tc["id"]))
-                continue
-            done_before.add(key)
-            calls += 1
-            msg, art = _call_tool(tc)
-            messages.append(msg)
-            record(tc.get("args", {}), art)
+            if calls >= s.max_tool_calls_per_round:
+                replies[tc["id"]] = ToolMessage("Tool budget for this round is used up. Stop.", tool_call_id=tc["id"])
+            elif key in done_before:
+                replies[tc["id"]] = ToolMessage("Skipped: this exact search was already made. Try another title "
+                                                "or stop.", tool_call_id=tc["id"])
+            else:
+                done_before.add(key)
+                calls += 1
+                to_run.append(tc)
+        # The model often asks for several titles at once: run those searches in parallel.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for tc, (msg, art) in zip(to_run, pool.map(_call_tool, to_run)):
+                replies[tc["id"]] = msg
+                record(tc.get("args", {}), art)
+        messages.extend(replies[tc["id"]] for tc in ai.tool_calls)  # answers in the order of the calls
 
     if calls == 0:  # the model did not search at all: run the plan directly so the run still has data
         warnings.append(f"Model made no tool calls in round {rnd}; executed the plan's searches directly.")

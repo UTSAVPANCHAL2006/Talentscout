@@ -33,8 +33,11 @@ def _build(provider: str, model: str) -> BaseChatModel:
     # Each model gets its own client-side rate limiter (quotas are per model), so a run never
     # hits the provider's requests-per-minute limit in the first place: calls are spaced out
     # instead of failing. max_retries=1: our loop below decides when to retry or switch model.
-    limiter = InMemoryRateLimiter(requests_per_second=get_settings().llm_rpm / 60,
-                                  check_every_n_seconds=0.1, max_bucket_size=1)
+    # max_bucket_size: one run's calls (about 10) may burst at once - the parallel batches really
+    # run together - while the average stays under the provider's per-minute limit.
+    rpm = get_settings().llm_rpm
+    limiter = InMemoryRateLimiter(requests_per_second=rpm / 60, check_every_n_seconds=0.05, max_bucket_size=rpm)
+    limiter.available_tokens = float(rpm)  # start full: LangChain's limiter otherwise starts empty
     return init_chat_model(model, model_provider=provider, temperature=0, timeout=60, max_retries=1,
                            rate_limiter=limiter)
 

@@ -5,6 +5,7 @@ Docs: https://developer.adzuna.com/docs/search
 
 from __future__ import annotations
 
+import threading
 import time
 from html.parser import HTMLParser
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -18,6 +19,7 @@ BASE_URL = "https://api.adzuna.com/v1/api/jobs/{country}/search/{page}"
 RESULTS_PER_PAGE = 50
 _RETRYABLE = {429, 500, 502, 503, 504}
 _last_call = [0.0]
+_slot_lock = threading.Lock()
 _MIN_INTERVAL_S = 0.4  # stay well under Adzuna's free-tier rate limit
 
 
@@ -42,10 +44,10 @@ def fetch_page(country: str, page: int, params: dict[str, Any]) -> dict[str, Any
 
     delay = 1.0
     for attempt in range(4):
-        wait = _MIN_INTERVAL_S - (time.monotonic() - _last_call[0])
-        if wait > 0:
-            time.sleep(wait)
-        _last_call[0] = time.monotonic()
+        with _slot_lock:  # parallel tool calls: reserve the next free slot, then request outside the lock
+            start = max(time.monotonic(), _last_call[0] + _MIN_INTERVAL_S)
+            _last_call[0] = start
+        time.sleep(max(0.0, start - time.monotonic()))
         try:
             resp = httpx.get(url, params=query, timeout=s.http_timeout_s)
         except (httpx.TimeoutException, httpx.TransportError) as exc:

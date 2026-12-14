@@ -36,8 +36,8 @@ class Settings:
     max_clarify_rounds: int = 2          # ask, and ask once more if the answer was vague
     max_search_retries: int = 2          # broaden at most twice (assessment rule)
     max_tool_calls_per_round: int = 8    # cap on the fetch agent's tool calls in one round
-    batch_size: int = field(default_factory=lambda: _int("BATCH_SIZE", 40))
-    max_parallel_llm_calls: int = field(default_factory=lambda: _int("MAX_PARALLEL", 4))
+    batch_size: int = field(default_factory=lambda: _int("BATCH_SIZE", 20))
+    max_parallel_llm_calls: int = field(default_factory=lambda: _int("MAX_PARALLEL", 8))
     max_postings_analysed: int = field(default_factory=lambda: _int("MAX_POSTINGS", 600))
 
     # Long-term memory
