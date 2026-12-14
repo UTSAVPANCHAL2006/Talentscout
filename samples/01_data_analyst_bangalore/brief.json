@@ -1,0 +1,331 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore",
+  "generated_at": "2026-12-14T05:12:15+00:00",
+  "summary": "The Bangalore market for Data Analyst features 47 relevant postings drawn from a total pool of 61 available opportunities, with 55 postings filtered as irrelevant. Hiring demand is active, supported by 17 postings published in the last 7 days and a disclosed salary median of INR 1,525,000 (n=2).",
+  "insights": [
+    {
+      "dimension": "demand",
+      "finding": "The search evaluated 102 total postings, identifying 47 relevant postings and filtering 55 as irrelevant adjacent roles.",
+      "confidence": "High",
+      "postings_behind_it": 47,
+      "evidence_posting_ids": [
+        "adzuna-6002220974",
+        "adzuna-6002218969",
+        "adzuna-6002207421",
+        "adzuna-6001429083",
+        "adzuna-6000805227"
+      ]
+    },
+    {
+      "dimension": "demand",
+      "finding": "Market momentum is steady with 17 postings published in the last 7 days out of 47 total relevant postings.",
+      "confidence": "High",
+      "postings_behind_it": 47,
+      "evidence_posting_ids": [
+        "adzuna-6002220974",
+        "adzuna-6002218969",
+        "adzuna-6002207421",
+        "adzuna-6001429083",
+        "adzuna-6000805227"
+      ]
+    },
+    {
+      "dimension": "compensation",
+      "finding": "Salary data is thin with a disclosure share of 4% and a disclosed median of INR 1,525,000 (n=2).",
+      "confidence": "Low",
+      "postings_behind_it": 2,
+      "evidence_posting_ids": [
+        "adzuna-5997996462",
+        "adzuna-5987233012"
+      ]
+    },
+    {
+      "dimension": "skills",
+      "finding": "SQL is the leading technical requirement, appearing in 4 postings (57% of the 7 postings that list skills).",
+      "confidence": "Low",
+      "postings_behind_it": 7,
+      "evidence_posting_ids": [
+        "adzuna-6000805227",
+        "adzuna-5996767200",
+        "adzuna-5983734064",
+        "adzuna-5970557610"
+      ]
+    },
+    {
+      "dimension": "skills",
+      "finding": "Power BI and Python are also key competencies, each appearing in 2 postings (29% of the 7 postings that list skills).",
+      "confidence": "Low",
+      "postings_behind_it": 7,
+      "evidence_posting_ids": [
+        "adzuna-5996767200",
+        "adzuna-5983734064",
+        "adzuna-6000805227",
+        "adzuna-5970557610"
+      ]
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Data Analyst",
+    "salary_band": null,
+    "salary_band_comment": "No band: only 2 of 47 postings disclose pay, fewer than the 5 needed for a reliable range. Use your internal bands or a salary survey for this role and location.",
+    "lead_skills": [
+      "SQL",
+      "Power BI",
+      "Python"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "Numerous employers are actively hiring for Data Analyst roles with strong recent posting volume."
+  },
+  "market_stats": {
+    "postings_analysed": 102,
+    "relevant_postings": 47,
+    "filtered_as_irrelevant": 55,
+    "match_breakdown": {
+      "exact": 46,
+      "adjacent": 26,
+      "different": 29,
+      "synonym": 1
+    },
+    "total_available_in_market": 61,
+    "recency": {
+      "with_date": 47,
+      "posted_last_7_days": 17,
+      "posted_last_30_days": 47,
+      "share_last_7_days": 0.362,
+      "median_age_days": 9.9
+    },
+    "top_employers": [
+      {
+        "name": "Eurofins GSC IT DC",
+        "postings": 3,
+        "share": 0.064
+      },
+      {
+        "name": "Target",
+        "postings": 2,
+        "share": 0.043
+      },
+      {
+        "name": "Cisco",
+        "postings": 2,
+        "share": 0.043
+      },
+      {
+        "name": "Magna International, Inc",
+        "postings": 2,
+        "share": 0.043
+      },
+      {
+        "name": "BlackRock",
+        "postings": 2,
+        "share": 0.043
+      },
+      {
+        "name": "Smiths Detection",
+        "postings": 2,
+        "share": 0.043
+      },
+      {
+        "name": "Euromonitor",
+        "postings": 2,
+        "share": 0.043
+      },
+      {
+        "name": "eBay",
+        "postings": 2,
+        "share": 0.043
+      }
+    ],
+    "distinct_employers": 38,
+    "top5_employer_share": 0.234,
+    "salary": {
+      "currency": "INR",
+      "period": "year",
+      "source_currency": "INR",
+      "converted_with_static_fx": false,
+      "disclosed_count": 2,
+      "disclosure_share": 0.043,
+      "stated_in_text_count": 0,
+      "disclosed": {
+        "count": 2,
+        "median": 1525000.0,
+        "p25": 1487500.0,
+        "p75": 1562500.0,
+        "min": 1450000.0,
+        "max": 1600000.0,
+        "sample_ids": [
+          "adzuna-5997996462",
+          "adzuna-5987233012"
+        ]
+      },
+      "adzuna_estimated_count": 0,
+      "adzuna_estimated": null,
+      "implausible_excluded": 0
+    },
+    "top_skills": [
+      {
+        "skill": "SQL",
+        "postings": 4,
+        "share": 0.085,
+        "share_of_skill_postings": 0.571,
+        "sample_ids": [
+          "adzuna-6000805227",
+          "adzuna-5996767200",
+          "adzuna-5983734064",
+          "adzuna-5970557610"
+        ]
+      },
+      {
+        "skill": "Power BI",
+        "postings": 2,
+        "share": 0.043,
+        "share_of_skill_postings": 0.286,
+        "sample_ids": [
+          "adzuna-5996767200",
+          "adzuna-5983734064"
+        ]
+      },
+      {
+        "skill": "Python",
+        "postings": 2,
+        "share": 0.043,
+        "share_of_skill_postings": 0.286,
+        "sample_ids": [
+          "adzuna-6000805227",
+          "adzuna-5970557610"
+        ]
+      },
+      {
+        "skill": "DAX",
+        "postings": 1,
+        "share": 0.021,
+        "share_of_skill_postings": 0.143,
+        "sample_ids": [
+          "adzuna-5983734064"
+        ]
+      },
+      {
+        "skill": "Data Warehousing",
+        "postings": 1,
+        "share": 0.021,
+        "share_of_skill_postings": 0.143,
+        "sample_ids": [
+          "adzuna-5984919007"
+        ]
+      },
+      {
+        "skill": "PL/SQL",
+        "postings": 1,
+        "share": 0.021,
+        "share_of_skill_postings": 0.143,
+        "sample_ids": [
+          "adzuna-6000805227"
+        ]
+      },
+      {
+        "skill": "Power Platform",
+        "postings": 1,
+        "share": 0.021,
+        "share_of_skill_postings": 0.143,
+        "sample_ids": [
+          "adzuna-5988869388"
+        ]
+      },
+      {
+        "skill": "Power Query",
+        "postings": 1,
+        "share": 0.021,
+        "share_of_skill_postings": 0.143,
+        "sample_ids": [
+          "adzuna-5983734064"
+        ]
+      },
+      {
+        "skill": "PySpark",
+        "postings": 1,
+        "share": 0.021,
+        "share_of_skill_postings": 0.143,
+        "sample_ids": [
+          "adzuna-6000805227"
+        ]
+      },
+      {
+        "skill": "SAS",
+        "postings": 1,
+        "share": 0.021,
+        "share_of_skill_postings": 0.143,
+        "sample_ids": [
+          "adzuna-6000805227"
+        ]
+      },
+      {
+        "skill": "Salesforce",
+        "postings": 1,
+        "share": 0.021,
+        "share_of_skill_postings": 0.143,
+        "sample_ids": [
+          "adzuna-5996255177"
+        ]
+      }
+    ],
+    "postings_listing_skills": 7,
+    "seniority_mix": {
+      "any": 24,
+      "senior": 20,
+      "lead": 2,
+      "mid": 1
+    },
+    "work_mode_mix": {
+      "any": 45,
+      "onsite": 2
+    },
+    "confidence_rule": "High >= 30 postings, Medium 10-29, Low < 10",
+    "batches": 3
+  },
+  "run_notes": {
+    "clarifications": [],
+    "search_plan": {
+      "title_variants": [
+        "Data Analyst",
+        "Analytics Analyst",
+        "Reporting Analyst"
+      ],
+      "location": "Bangalore",
+      "country_code": "in",
+      "max_days_old": 30,
+      "target_postings": 300,
+      "min_relevant_postings": 25,
+      "role_definition": "Collects, processes, and performs statistical analyses on large datasets to help businesses make data-driven decisions.",
+      "counts_as": [
+        "Data Analyst",
+        "Junior Data Analyst",
+        "Senior Data Analyst",
+        "Analytics Analyst",
+        "Reporting Analyst"
+      ],
+      "does_not_count": [
+        "Business Analyst",
+        "Data Engineer",
+        "Data Scientist",
+        "Data Entry Operator",
+        "FP&A Analyst"
+      ],
+      "rationale": "Data Analyst is a very common role in Bangalore, so a higher target posting count is used to ensure robust data collection."
+    },
+    "search_rounds": 1,
+    "tool_calls": 3,
+    "postings_fetched": 102,
+    "postings_analysed": 102,
+    "relevant_postings": 47,
+    "assumptions": [
+      "Seniority defaulted to any",
+      "Work mode defaulted to any",
+      "Data cleaning: removed 12 duplicate postings (same id, or same title + company + city)."
+    ],
+    "warnings": [],
+    "llm_model": "google_genai:gemini-3.5-flash-lite (fallback gemini-3-flash-preview)"
+  }
+}

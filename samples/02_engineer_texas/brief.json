@@ -1,0 +1,448 @@
+{
+  "role": "Software Engineer",
+  "location": "Austin",
+  "generated_at": "2026-12-14T05:10:58+00:00",
+  "summary": "The Austin software engineer market shows steady demand with 248 relevant postings out of 272 analyzed, alongside 24 postings filtered as irrelevant. Compensation disclosure sits at 23%, with a median salary of USD 169,000 for disclosed roles.",
+  "insights": [
+    {
+      "dimension": "demand",
+      "finding": "The search captured 248 relevant postings and 24 postings filtered as irrelevant, confirming strong focus on the software engineering market in Austin.",
+      "confidence": "High",
+      "postings_behind_it": 248,
+      "evidence_posting_ids": [
+        "adzuna-6002956991",
+        "adzuna-6002718685",
+        "adzuna-6002718639",
+        "adzuna-6002718616",
+        "adzuna-6002718582"
+      ]
+    },
+    {
+      "dimension": "compensation",
+      "finding": "Employer-disclosed pay spans a middle 50% range of USD 153,000 - USD 198,000 with a median of USD 169,000 (n=57).",
+      "confidence": "Medium",
+      "postings_behind_it": 57,
+      "evidence_posting_ids": [
+        "adzuna-6002350218",
+        "adzuna-6002289403",
+        "adzuna-6001423456",
+        "adzuna-6001303317",
+        "adzuna-6001300615"
+      ]
+    },
+    {
+      "dimension": "skills",
+      "finding": "Linux appears in 17% of the 72 postings that list skills, making it the most frequently requested technical competency.",
+      "confidence": "Medium",
+      "postings_behind_it": 12,
+      "evidence_posting_ids": [
+        "adzuna-5970617214",
+        "adzuna-5997230992",
+        "adzuna-5996257463",
+        "adzuna-5995993692",
+        "adzuna-5994422570"
+      ]
+    },
+    {
+      "dimension": "employers",
+      "finding": "Top 5 employers account for 37% of market share, with Oracle leading the hiring volume.",
+      "confidence": "High",
+      "postings_behind_it": 248,
+      "evidence_posting_ids": [
+        "adzuna-6002718685",
+        "adzuna-6002718639",
+        "adzuna-6002718616",
+        "adzuna-6002718582",
+        "adzuna-6002718407"
+      ]
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Software Engineer",
+    "salary_band": {
+      "currency": "USD",
+      "period": "year",
+      "low": 153000.0,
+      "high": 198000.0,
+      "basis": "middle 50% of employer-disclosed pay, n=57"
+    },
+    "salary_band_comment": "Use the middle 50% range of USD 153,000 - USD 198,000 based on employer-disclosed pay.",
+    "lead_skills": [
+      "Linux",
+      "Java",
+      "API",
+      "Android",
+      ".NET",
+      "Python"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "High recent posting volume and multiple large enterprise employers actively competing for the same talent pool."
+  },
+  "market_stats": {
+    "postings_analysed": 272,
+    "relevant_postings": 248,
+    "filtered_as_irrelevant": 24,
+    "match_breakdown": {
+      "adjacent": 18,
+      "exact": 247,
+      "different": 6,
+      "synonym": 1
+    },
+    "total_available_in_market": 408,
+    "recency": {
+      "with_date": 248,
+      "posted_last_7_days": 145,
+      "posted_last_30_days": 248,
+      "share_last_7_days": 0.585,
+      "median_age_days": 5.7
+    },
+    "top_employers": [
+      {
+        "name": "Oracle",
+        "postings": 47,
+        "share": 0.19
+      },
+      {
+        "name": "Amazon",
+        "postings": 12,
+        "share": 0.048
+      },
+      {
+        "name": "Elastic",
+        "postings": 12,
+        "share": 0.048
+      },
+      {
+        "name": "Visa",
+        "postings": 11,
+        "share": 0.044
+      },
+      {
+        "name": "Deloitte",
+        "postings": 9,
+        "share": 0.036
+      },
+      {
+        "name": "IBM",
+        "postings": 8,
+        "share": 0.032
+      },
+      {
+        "name": "Cisco",
+        "postings": 6,
+        "share": 0.024
+      },
+      {
+        "name": "Emerson",
+        "postings": 6,
+        "share": 0.024
+      }
+    ],
+    "distinct_employers": 99,
+    "top5_employer_share": 0.367,
+    "salary": {
+      "currency": "USD",
+      "period": "year",
+      "source_currency": "USD",
+      "converted_with_static_fx": false,
+      "disclosed_count": 57,
+      "disclosure_share": 0.23,
+      "stated_in_text_count": 3,
+      "disclosed": {
+        "count": 57,
+        "median": 169000.0,
+        "p25": 153000.0,
+        "p75": 198000.0,
+        "min": 85000.0,
+        "max": 371200.0,
+        "sample_ids": [
+          "adzuna-6000450672",
+          "adzuna-5994422570",
+          "adzuna-5988076392",
+          "adzuna-6002350218",
+          "adzuna-6002289403",
+          "adzuna-6001423456",
+          "adzuna-6001303317",
+          "adzuna-6001300615"
+        ]
+      },
+      "adzuna_estimated_count": 191,
+      "adzuna_estimated": {
+        "count": 191,
+        "median": 153900.0,
+        "p25": 123300.0,
+        "p75": 196700.0,
+        "min": 50100.0,
+        "max": 360000.0,
+        "sample_ids": [
+          "adzuna-6002956991",
+          "adzuna-6002718685",
+          "adzuna-6002718639",
+          "adzuna-6002718616",
+          "adzuna-6002718582",
+          "adzuna-6002718407",
+          "adzuna-6002709254",
+          "adzuna-6002709246"
+        ]
+      },
+      "implausible_excluded": 0
+    },
+    "top_skills": [
+      {
+        "skill": "Linux",
+        "postings": 12,
+        "share": 0.048,
+        "share_of_skill_postings": 0.167,
+        "sample_ids": [
+          "adzuna-5970617214",
+          "adzuna-5997230992",
+          "adzuna-5996257463",
+          "adzuna-5995993692",
+          "adzuna-5994422570"
+        ]
+      },
+      {
+        "skill": "Java",
+        "postings": 9,
+        "share": 0.036,
+        "share_of_skill_postings": 0.125,
+        "sample_ids": [
+          "adzuna-6002705421",
+          "adzuna-5999247465",
+          "adzuna-5998545109",
+          "adzuna-5988264055",
+          "adzuna-5996234281"
+        ]
+      },
+      {
+        "skill": "API",
+        "postings": 7,
+        "share": 0.028,
+        "share_of_skill_postings": 0.097,
+        "sample_ids": [
+          "adzuna-6002718685",
+          "adzuna-6002289368",
+          "adzuna-5999928832",
+          "adzuna-5974703648",
+          "adzuna-5991325669"
+        ]
+      },
+      {
+        "skill": "Android",
+        "postings": 7,
+        "share": 0.028,
+        "share_of_skill_postings": 0.097,
+        "sample_ids": [
+          "adzuna-5999277402",
+          "adzuna-5999247667",
+          "adzuna-5997230992",
+          "adzuna-5996257463",
+          "adzuna-5991325669"
+        ]
+      },
+      {
+        "skill": ".NET",
+        "postings": 6,
+        "share": 0.024,
+        "share_of_skill_postings": 0.083,
+        "sample_ids": [
+          "adzuna-6000450672",
+          "adzuna-5998411721",
+          "adzuna-6003097843",
+          "adzuna-5971350147",
+          "adzuna-5994795620"
+        ]
+      },
+      {
+        "skill": "Python",
+        "postings": 6,
+        "share": 0.024,
+        "share_of_skill_postings": 0.083,
+        "sample_ids": [
+          "adzuna-5970617214",
+          "adzuna-5993735106",
+          "adzuna-5992379691",
+          "adzuna-5989978241",
+          "adzuna-5989975507"
+        ]
+      },
+      {
+        "skill": "C#",
+        "postings": 5,
+        "share": 0.02,
+        "share_of_skill_postings": 0.069,
+        "sample_ids": [
+          "adzuna-6000450672",
+          "adzuna-5998411721",
+          "adzuna-5971350147",
+          "adzuna-5994795620",
+          "adzuna-5991331742"
+        ]
+      },
+      {
+        "skill": "C++",
+        "postings": 5,
+        "share": 0.02,
+        "share_of_skill_postings": 0.069,
+        "sample_ids": [
+          "adzuna-5998967840",
+          "adzuna-5995993692",
+          "adzuna-5994422570",
+          "adzuna-5993735106",
+          "adzuna-5988076392"
+        ]
+      },
+      {
+        "skill": "AWS",
+        "postings": 4,
+        "share": 0.016,
+        "share_of_skill_postings": 0.056,
+        "sample_ids": [
+          "adzuna-6001190820",
+          "adzuna-6000646528",
+          "adzuna-5994795620",
+          "adzuna-5987874476"
+        ]
+      },
+      {
+        "skill": "C/C++",
+        "postings": 4,
+        "share": 0.016,
+        "share_of_skill_postings": 0.056,
+        "sample_ids": [
+          "adzuna-5970617214",
+          "adzuna-5989978241",
+          "adzuna-5989975507",
+          "adzuna-5989969975"
+        ]
+      },
+      {
+        "skill": "4G LTE",
+        "postings": 3,
+        "share": 0.012,
+        "share_of_skill_postings": 0.042,
+        "sample_ids": [
+          "adzuna-5993735106",
+          "adzuna-5989975507",
+          "adzuna-5989969975"
+        ]
+      },
+      {
+        "skill": "5G NR",
+        "postings": 3,
+        "share": 0.012,
+        "share_of_skill_postings": 0.042,
+        "sample_ids": [
+          "adzuna-5993735106",
+          "adzuna-5989975507",
+          "adzuna-5989969975"
+        ]
+      },
+      {
+        "skill": "Angular",
+        "postings": 3,
+        "share": 0.012,
+        "share_of_skill_postings": 0.042,
+        "sample_ids": [
+          "adzuna-6002705421",
+          "adzuna-5996890207",
+          "adzuna-5991331742"
+        ]
+      },
+      {
+        "skill": "Cloud Infrastructure-as-a-Service",
+        "postings": 3,
+        "share": 0.012,
+        "share_of_skill_postings": 0.042,
+        "sample_ids": [
+          "adzuna-5998727977",
+          "adzuna-5998116810",
+          "adzuna-5997432173"
+        ]
+      },
+      {
+        "skill": "Kubernetes",
+        "postings": 3,
+        "share": 0.012,
+        "share_of_skill_postings": 0.042,
+        "sample_ids": [
+          "adzuna-6002289368",
+          "adzuna-5997591290",
+          "adzuna-5997591103"
+        ]
+      }
+    ],
+    "postings_listing_skills": 72,
+    "seniority_mix": {
+      "senior": 132,
+      "any": 42,
+      "lead": 36,
+      "mid": 23,
+      "junior": 12,
+      "intern": 3
+    },
+    "work_mode_mix": {
+      "any": 215,
+      "remote": 17,
+      "hybrid": 8,
+      "onsite": 8
+    },
+    "confidence_rule": "High >= 30 postings, Medium 10-29, Low < 10",
+    "batches": 7
+  },
+  "run_notes": {
+    "clarifications": [
+      {
+        "question": "Which kind of engineer: software, civil, mechanical, or electrical?",
+        "answer": "Software engineer"
+      },
+      {
+        "question": "Do you want to search across all of Texas or a specific city like Austin or Houston?",
+        "answer": "Austin"
+      }
+    ],
+    "search_plan": {
+      "title_variants": [
+        "Software Engineer",
+        "Software Developer",
+        "Software Programmer"
+      ],
+      "location": "Austin",
+      "country_code": "us",
+      "max_days_old": 30,
+      "target_postings": 300,
+      "min_relevant_postings": 25,
+      "role_definition": "Designs, develops, tests, and maintains software applications and systems.",
+      "counts_as": [
+        "Software Engineer",
+        "Junior Software Engineer",
+        "Senior Software Engineer",
+        "Software Developer",
+        "Full Stack Engineer"
+      ],
+      "does_not_count": [
+        "Civil Engineer",
+        "Mechanical Engineer",
+        "Electrical Engineer",
+        "Data Engineer",
+        "QA Engineer",
+        "DevOps Engineer"
+      ],
+      "rationale": "Software Engineer is a very common role in Austin, so a target of 300 postings ensures comprehensive market coverage while filtering out non-software engineering disciplines."
+    },
+    "search_rounds": 1,
+    "tool_calls": 4,
+    "postings_fetched": 272,
+    "postings_analysed": 272,
+    "relevant_postings": 248,
+    "assumptions": [
+      "Seniority defaulted to any",
+      "Work mode defaulted to any",
+      "Data cleaning: removed 47 duplicate postings (same id, or same title + company + city)."
+    ],
+    "warnings": [],
+    "llm_model": "google_genai:gemini-3.5-flash-lite (fallback gemini-3-flash-preview)"
+  }
+}
