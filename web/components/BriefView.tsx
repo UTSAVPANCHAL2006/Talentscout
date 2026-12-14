@@ -27,7 +27,10 @@ export default function BriefView({ brief, markdown }: { brief: MarketBrief; mar
   const outlookClass = { Favourable: "good", Competitive: "warn", "Hard to fill": "bad" }[brief.hiring_outlook.rating];
   const maxSkill = Math.max(1, ...s.top_skills.map((k) => k.postings));
   const payDist = sal.disclosed ?? sal.adzuna_estimated;
-  const slug = `${brief.role}-${brief.location}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  // file name: keep letters and digits, turn everything else into single dashes
+  const slug = Array.from(`${brief.role} ${brief.location}`.toLowerCase())
+    .map((ch) => (/* a-z or 0-9 */ (ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9") ? ch : " "))
+    .join("").split(" ").filter(Boolean).join("-");
 
   return (
     <article className="brief">
